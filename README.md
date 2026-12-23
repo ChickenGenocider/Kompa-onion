@@ -22,6 +22,15 @@ The app is not signed with a paid certificate, so both systems warn about it.
 Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
 The tray or menu bar icon has "Start with this computer" and "Quit".
 
+### Help with your screen
+Right-click and pick "Summarise my screen", "Explain my screen" or "Define copied word". The first time, choose an AI in the settings window:
+- **Claude, Gemini or OpenRouter:** paste your own key. You pay that service for what you use.
+- **Other online service:** any service with an OpenAI-compatible address.
+- **On this computer:** a model in Ollama or LM Studio. Nothing leaves your computer.
+
+"Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time from the "AI" menu.
+It takes one picture of the screen, only when you ask, and sends it to the AI you chose. Keys are stored encrypted on your computer.
+
 ## More
 - [CLAUDE.md](CLAUDE.md): how the project works, and the rules to follow when changing it
 - [docs/HISTORY.md](docs/HISTORY.md): how it got here

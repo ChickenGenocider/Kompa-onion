@@ -1,6 +1,6 @@
 # Kompa-onion: context for whoever works on this next
 
-A small see-through desktop companion for Windows and Mac. A 3D head floats on top of other windows, shows the hours in one eye and the minutes in the other, reacts when poked, and screams every hour or at a chosen interval. Characters: sugar skull, pig, alien, robot.
+A small see-through desktop companion for Windows and Mac. A 3D head floats on top of other windows, shows the hours in one eye and the minutes in the other, reacts when poked, and screams every hour or at a chosen interval. When asked, it looks at the screen and summarises or explains it, or defines a copied word. Characters: sugar skull, pig, alien, robot.
 
 The name in the menus and file names is still "Skull Clock". The repository is "Kompa-onion".
 
@@ -12,10 +12,16 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `skull.html` | The whole character: shapes, shaders, sounds, behaviour, settings. **The single source of the page.** |
 | `main.js` | Electron main process: the floating window, the tray icon, and the short list of things the page may ask for |
 | `preload.js` | The bridge. Imitates the desktop part of Claude's artifact API, so the same page runs in both places |
+| `ai.js` | Sends a question, with or without a picture, to the chosen AI service. No window code, so `npm test` can check it alone |
+| `helper.js` | Main-process half of the screen help: the menu entries, the screenshot, the settings and keys, the two windows below |
+| `helper-preload.js` | The bridge for those two windows |
+| `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
 | `.github/workflows/build.yml` | Builds the `.exe` and `.dmg` on GitHub |
 | `build-windows.bat` | Builds the `.exe` on a Windows PC |
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
 | `tools/preview.py` | Renders each character to an image for checking |
+| `tools/test_ai.js` | `npm test`: checks what is sent to each AI service |
+| `tools/smoke.js` | Runs the real app through setup and a summary. The Windows build runs it on the packaged app |
 | `archive/` | Earlier designs, kept for reference. Not part of the app |
 
 ## How the page works
@@ -34,6 +40,15 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 4. Add an `<option>` to `#who`. The right-click menu reads its list from there.
 5. Run `tools/preview.py` and look at the result.
 
+## How the screen help works
+- It exists only in the packaged app, not in the browser or Claude artifact versions. `skull.html` knows nothing about it.
+- `JOBS` in `helper.js` holds the menu entries and their questions. `SERVICES` in `ai.js` holds the AI services.
+- Claude goes through Anthropic's own library. Every other service uses the shared "chat completions" format, so a new one is usually one line in `SERVICES`.
+- It takes one picture, only when the person picks a menu entry, of the screen the character is on. Nothing is saved to disk.
+- Settings live in `ai.json` in the app's data folder. Keys are encrypted by the operating system and are never sent back to a page.
+- `helper-log.txt` in the same folder lists the steps of the last request, for finding out what went wrong. It never holds what was on the screen or the answer.
+- A new file must also be added to `build.files` in `package.json`, or the packaged app will not contain it.
+
 ## Rules learned the hard way
 - **Always send width and height when moving the window.** Position alone made it grow while being dragged. The likely cause is Windows display scaling.
 - **Never set a dark `color-scheme` on the floating page.** Inside Claude's window it painted a solid dark box behind the character. `:root.mini{color-scheme:normal}` prevents it.
@@ -44,8 +59,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - **Browsers block sound until the first click.** The packaged app is allowed to skip that, which is why it calls `wake()`.
 
 ## Changing and releasing
-1. Edit `skull.html`, `main.js` or `preload.js`.
-2. Run `python3 tools/preview.py`, and `npm install` then `npm start` to try the app.
+1. Edit the files.
+2. Run `python3 tools/preview.py`, `npm test`, and `npm install` then `npm start` to try the app.
 3. Raise the version in `package.json` and push to `main`.
 4. On GitHub: Actions > Build apps > Run workflow. Both files appear under Artifacts on that run's page.
 5. For the web versions, run `python3 tools/build_web.py`.
