@@ -59,6 +59,6 @@ After a summary or explanation, the bubble can offer to open a link, start an em
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
 - The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. The parts added since have not been tried there by a person.
 - The Mac app has built without errors before, but has never been opened on a real Mac.
-- Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.
+- Checked in a simulated desktop only: resizing, dragging and sound starting.
 - The Claude artifact version has been seen floating on a real Windows laptop.
 - The apps are not signed, so Windows and Mac show a warning the first time.
