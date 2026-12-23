@@ -1,5 +1,5 @@
 // The helpful half: looks at the screen when asked, sends it to the chosen AI, and shows the answer in a bubble.
-const { app, BrowserWindow, clipboard, desktopCapturer, ipcMain, safeStorage, screen, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, safeStorage, screen, shell, systemPreferences } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { SERVICES, ask, models, cleanBase } = require('./ai');
@@ -28,10 +28,16 @@ const load = () => {
 const store = () => fs.writeFileSync(file(), JSON.stringify(load(), null, 1), { mode: 0o600 });
 const mine = id => load().services[id] || {};
 const base = id => mine(id).base || SERVICES[id].base;
+const decrypt = async text => {
+  const read = () => safeStorage.decryptStringAsync(Buffer.from(text, 'base64'));
+  let r = await read();
+  if (r.shouldReEncrypt) r = await read(); // the system changed its own key, and only the second read counts
+  return r.result;
+};
 const conf = async id => {
   const m = mine(id);
   let key = '';
-  if (m.key) try { key = (await safeStorage.decryptStringAsync(Buffer.from(m.key, 'base64'))).result; } catch {} // saved by another user account or computer
+  if (m.key) try { key = await decrypt(m.key); } catch {} // saved by another user account or computer
   return { service: id, base: base(id), model: m.model || '', key };
 };
 const ready = c => c.model && c.base && (c.key || !SERVICES[c.service].needsKey);
@@ -62,33 +68,43 @@ const save = async f => {
 const look = async () => {
   const d = screen.getDisplayMatching(companion().getBounds());
   const w = d.size.width * d.scaleFactor, h = d.size.height * d.scaleFactor, k = Math.min(1, 1920 / Math.max(w, h));
-  const all = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(w * k), height: Math.round(h * k) } }).catch(() => []);
+  const all = await Promise.race([
+    desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(w * k), height: Math.round(h * k) } }).catch(() => []),
+    new Promise((_, no) => setTimeout(no, 10000, new Error('Taking a picture of the screen took too long. Try again.'))), // it can hang on some computers
+  ]);
   const shot = (all.find(s => s.display_id === String(d.id)) || (all.length === 1 ? all[0] : null))?.thumbnail;
   if (!shot || shot.isEmpty() || (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted'))
     throw new Error(process.platform === 'darwin' ? 'Your Mac has not allowed me to see the screen. Turn it on in System Settings > Privacy & Security > Screen Recording, then open me again.' : 'I could not take a picture of the screen.');
   return shot.toJPEG(85).toString('base64');
 };
 
-const run = async id => {
+// A short diary of the last few steps, for finding out why something did not work. Never what was on the screen or in the answer.
+const note = step => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'helper-log.txt'), `${new Date().toISOString()} ${step}\n`); } catch {} };
+const fail = (title, e) => { note(`failed: ${e.message}`); dialog.showErrorBox(title, `Something went wrong: ${e.message}`); };
+const run = id => { try { fs.rmSync(path.join(app.getPath('userData'), 'helper-log.txt'), { force: true }); } catch {} note(`asked: ${id}`); return start(id).catch(e => fail(JOBS[id].label, e)); };
+const start = async id => {
   const job = JOBS[id], c = await conf(load().service);
-  if (!ready(c)) return openSettings();
+  note(`using ${c.service}, ${c.model}, version ${app.getVersion()}`);
+  if (!ready(c)) { note('not set up, so opened settings'); return openSettings(); }
   running?.abort();
   const me = running = new AbortController(), who = `${SERVICES[c.service].label}, ${c.model}`;
-  const show = (state, text) => { if (running === me) say({ state, title: job.label, text, who }); };
+  const show = async (state, text) => { note(state === 'error' ? `error: ${text}` : state); if (running === me) await say({ state, title: job.label, text, who }); };
   try {
     let { text } = job, image;
     if (job.look) {
       bubble?.hide(); // keep an old answer out of the picture
-      image = await look();
+      const slow = setTimeout(() => show('busy', 'Taking a picture of the screen…').catch(() => {}), 1000);
+      try { image = await look(); } finally { clearTimeout(slow); }
+      note('picture taken');
     } else {
       const word = (await clipboard.readText()).trim();
       if (!word) throw new Error('Copy a word first, then ask me again.');
       if (word.length > 200) throw new Error('That is too long for a dictionary. Copy just a word or a short phrase.');
       text += `\n\n${word}`;
     }
-    show('busy', job.look ? 'I took one picture of this screen. Reading it now…' : 'Looking it up…');
-    show('done', await ask(c, { system: SYSTEM, text, image }, me.signal));
-  } catch (e) { if (!me.signal.aborted) show('error', e.message); }
+    await show('busy', job.look ? 'I took one picture of this screen. Reading it now…' : 'Looking it up…');
+    await show('done', await ask(c, { system: SYSTEM, text, image }, me.signal));
+  } catch (e) { if (!me.signal.aborted) await show('error', e.message); }
 };
 
 /* ---------- windows ---------- */
@@ -101,7 +117,7 @@ const BUBBLE = 340;
 let page = null;
 const say = async m => {
   if (!bubble) {
-    bubble = new BrowserWindow({ width: BUBBLE, height: 120, show: false, frame: false, transparent: true, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: web });
+    bubble = new BrowserWindow({ width: BUBBLE, height: 120, show: false, frame: false, backgroundColor: '#fff6ec', resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: web }); // not see-through: Windows can fail to draw a see-through window after hiding it
     bubble.setAlwaysOnTop(true, 'floating');
     if (process.platform === 'darwin') bubble.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     lock(bubble);
@@ -119,7 +135,12 @@ const fit = height => {
   if (!bubble.isVisible()) bubble.showInactive(); // do not steal the keyboard from what they are doing
 };
 const openSettings = () => {
-  if (settings) { settings.webContents.send('pick', load().service); return settings.focus(); }
+  if (settings) {
+    settings.webContents.send('pick', load().service);
+    if (settings.isMinimized()) settings.restore();
+    settings.show();
+    return settings.focus();
+  }
   settings = new BrowserWindow({ width: 460, height: 560, title: 'AI settings', resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: '#fff6ec', webPreferences: web });
   lock(settings);
   settings.on('closed', () => { settings = null; });
@@ -127,7 +148,7 @@ const openSettings = () => {
 };
 
 const forBubble = {
-  size: h => { if (Number.isFinite(h)) fit(h); },
+  size: h => { if (Number.isFinite(h)) try { fit(h); note('bubble shown'); } catch (e) { fail('Answer', e); } },
   copy: t => clipboard.writeText(String(t)),
   close: () => { running?.abort(); bubble.hide(); },
 };

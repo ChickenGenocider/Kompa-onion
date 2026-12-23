@@ -68,5 +68,10 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('again, with the other windows closed:', await answer('done'));
   await painted('again');
+  desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
+  pick('Summarise my screen');
+  log('picture stuck, at first:', await answer('busy'));
+  log('picture stuck, in the end:', await answer('error'));
+  log('diary:', fs.readFileSync(path.join(app.getPath('userData'), 'helper-log.txt'), 'utf8').trim().replace(/\S+Z /g, '').split('\n').join(' > '));
   app.exit(0);
 }).catch(async e => { log('FAILED', e.message); await shot('failed').catch(() => {}); app.exit(1); });

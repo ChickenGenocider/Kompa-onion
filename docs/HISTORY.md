@@ -31,10 +31,11 @@ It began as a Claude artifact, which floats only for people who have the Claude 
 The first step from the roadmap towards a helper. The right-click menu can summarise the screen, explain it, or define a copied word, and the answer appears in a speech bubble.
 - **Choice of AI:** Claude, Gemini, OpenRouter, any other online service with an OpenAI-compatible address, or a model on the same computer through Ollama or LM Studio. Switching is one click in the menu.
 - **Problem:** "Define copied word" failed at first. **Cause:** reading the clipboard now has to be waited for in this Electron version. **Fixed.**
+- **Problem:** on one real Windows PC, "Summarise my screen" showed nothing at all. **Cause:** not confirmed. The same steps worked on GitHub's Windows machine. Two suspects are known Electron problems: taking the picture can hang, and a see-through window can fail to draw. **Changed in 1.2.1:** the bubble is no longer see-through, a stuck picture gives up after 10 seconds, and every failure shows a message.
 
 ## Where it stands
-- App version 1.2.0.
-- The screen help was checked on Linux against a pretend AI service. It has not been tried with a real one, or on Windows or a Mac.
+- App version 1.2.1.
+- The screen help is checked on every Windows build against a pretend AI service. No real AI service has been confirmed yet, and it has not been tried on a Mac.
 - Both apps **build** without errors. Neither has been confirmed working on a real Windows PC or Mac yet.
 - Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.
 - The Claude artifact version has been seen floating on a real Windows laptop.

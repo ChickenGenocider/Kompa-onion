@@ -20,6 +20,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `build-windows.bat` | Builds the `.exe` on a Windows PC |
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
 | `tools/preview.py` | Renders each character to an image for checking |
+| `tools/test_ai.js` | `npm test`: checks what is sent to each AI service |
+| `tools/smoke.js` | Runs the real app through setup and a summary. The Windows build runs it on the packaged app |
 | `archive/` | Earlier designs, kept for reference. Not part of the app |
 
 ## How the page works
@@ -44,6 +46,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - Claude goes through Anthropic's own library. Every other service uses the shared "chat completions" format, so a new one is usually one line in `SERVICES`.
 - It takes one picture, only when the person picks a menu entry, of the screen the character is on. Nothing is saved to disk.
 - Settings live in `ai.json` in the app's data folder. Keys are encrypted by the operating system and are never sent back to a page.
+- `helper-log.txt` in the same folder lists the steps of the last request, for finding out what went wrong. It never holds what was on the screen or the answer.
 - A new file must also be added to `build.files` in `package.json`, or the packaged app will not contain it.
 
 ## Rules learned the hard way
