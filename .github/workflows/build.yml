@@ -8,7 +8,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, script: win, file: "dist/*.exe" }
-          - { os: macos-latest, script: mac, file: "dist/*.dmg" }
+          - { os: macos-15-intel, script: mac, file: "dist/*.dmg" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
