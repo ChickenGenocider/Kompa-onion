@@ -10,7 +10,7 @@ html,body{height:100%}
 body{margin:0;background:#fff6ec;color:#3a0b3f;font:15px/1.5 system-ui,"Segoe UI",sans-serif}
 main{display:flex;flex-direction:column;max-height:100%;border-top:6px solid #a3125a;padding:12px 16px 14px}
 h1{margin:0 0 6px;font-size:15px;font-weight:700;color:#a3125a}
-#text{margin:0;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#text{margin:0;min-height:0;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .busy #text{animation:wait 1.4s ease-in-out infinite alternate}
 @keyframes wait{to{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.busy #text{animation:none}}
@@ -21,39 +21,105 @@ footer{display:flex;align-items:center;gap:6px;margin-top:10px}
 button{font:600 13px system-ui,"Segoe UI",sans-serif;min-height:32px;padding:0 12px;border:2px solid #3a0b3f;border-radius:16px;background:none;color:#3a0b3f;cursor:pointer}
 button:hover{background:#ffc531}
 :focus-visible{outline:3px solid #a3125a;outline-offset:1px}
-[hidden]{display:none}
+#offers,#told,footer,h1{flex:none}
+#offers{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #dcc3cf}
+.offer{display:flex;align-items:center;gap:6px}
+.offer span{flex:1;min-width:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.offer .one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer button,#ways button{flex:none;background:#ffc531}
+.offer button:hover,#ways button:hover{background:#ffe3a0}
+#check{overflow-y:auto;min-height:0}
+#tip{margin:0 0 8px;font-size:13px;line-height:1.4}
+label{display:block;margin-top:8px;font-size:13px;font-weight:600}
+textarea{display:block;width:100%;margin-top:2px;padding:5px 8px;font:inherit;font-weight:400;font-size:14px;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px;resize:none;overflow-wrap:anywhere}
+#ways{display:flex;gap:6px;margin-right:auto}
+#told{margin:8px 0 0;font-size:13px;line-height:1.4;font-weight:600;color:#a3125a}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main id="box"><h1 id="title"></h1><p id="text" role="status" tabindex="0"></p>
-<footer><span id="who"></span><span id="acts"></span><button id="copy" type="button">Copy</button><button id="close" type="button">Close</button></footer></main>
+<div id="check" hidden><p id="tip"></p><div id="fields"></div></div>
+<div id="offers" hidden></div><p id="told" role="status" hidden></p>
+<footer><span id="ways"></span><span id="who"></span><span id="acts"></span><button id="copy" type="button">Copy</button><button id="back" type="button">Back</button><button id="close" type="button">Close</button></footer></main>
 <script>
 const $ = i => document.getElementById(i), box = $('box');
 let state = '', brief;
 const close = () => helper.call(state === 'busy' ? 'stop' : 'hide');
-helper.on('say', m => {
-  state = m.state;
-  clearTimeout(brief);
-  if (state === 'note') brief = setTimeout(close, 4000); // a short word that goes away by itself
-  box.className = m.state;
-  $('title').textContent = m.title;
-  $('text').textContent = m.text;
-  $('who').textContent = $('who').title = m.who;
-  $('acts').replaceChildren(...(m.actions || []).map((label, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => helper.call('act', i); return b; }));
-  $('copy').hidden = m.state !== 'done';
-  $('copy').textContent = 'Copy';
-  $('close').textContent = m.state === 'busy' ? 'Stop' : 'Close';
-  $('close').hidden = !!m.ask; // a question has its own way to say no
-  // measure without the window's own height in the way
+const button = (label, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => f(b); return b; };
+// measure without the window's own height in the way
+const size = () => {
   box.style.maxHeight = 'none';
   const h = box.offsetHeight;
   box.style.maxHeight = '';
+  return helper.call('size', h);
+};
+const tell = text => { $('told').textContent = text; $('told').hidden = !text; };
+let answer = null;
+const go = async (i, way) => {
+  const m = answer, fields = Object.fromEntries([...$('fields').querySelectorAll('textarea')].map(t => [t.name, t.value]));
+  let told;
+  try { told = await helper.call('go', { i, way, fields }); if (m === answer) back(); } catch (e) { told = e.message; }
+  if (m === answer) { tell(told); size(); }
+};
+// Everything about a link or an email can be read and changed here before it opens.
+const check = (o, i) => {
+  view('check', o.title);
+  $('tip').textContent = o.tip;
+  $('fields').replaceChildren(...o.fields.map(f => {
+    const l = document.createElement('label'), t = document.createElement('textarea');
+    l.textContent = f.label; t.name = f.name; t.value = f.value; t.rows = 1; t.spellcheck = false;
+    l.append(t);
+    return l;
+  }));
+  for (const t of $('fields').querySelectorAll('textarea')) {
+    const grow = () => { t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 4, 190)}px`; };
+    t.oninput = () => { grow(); size(); };
+    grow();
+  }
+  $('ways').replaceChildren(...o.ways.map(([way, label]) => button(label, () => go(i, way))));
+  $('check').scrollTop = 0;
+  size();
+  $('back').focus();
+};
+const view = (name, title) => {
+  const c = name === 'check';
+  $('title').textContent = title;
+  $('text').hidden = c; $('check').hidden = !c; $('ways').hidden = !c; $('back').hidden = !c; $('close').hidden = c || !!answer.ask;
+  $('who').hidden = c;
+  $('offers').hidden = c || !answer.offers.length;
+  $('copy').hidden = c || state !== 'done';
+  tell('');
+};
+const back = () => { $('fields').replaceChildren(); view('answer', answer.title); size(); };
+helper.on('say', m => {
+  state = m.state;
+  answer = m;
+  clearTimeout(brief);
+  if (state === 'note') brief = setTimeout(close, 4000); // a short word that goes away by itself
+  box.className = m.state;
+  $('text').textContent = m.text;
+  $('who').textContent = $('who').title = m.who;
+  $('acts').replaceChildren(...(m.actions || []).map((label, i) => button(label, () => helper.call('act', i))));
+  $('offers').replaceChildren(...m.offers.map((o, i) => {
+    const row = document.createElement('div'), what = document.createElement('span');
+    row.className = 'offer';
+    what.textContent = what.title = o.detail;
+    if (o.fields) what.className = 'one'; // the whole of it is on the next step
+    row.append(...(o.fields ? [button(o.label, () => check(o, i))] : o.ways.map(([way, label]) => button(label, () => go(i, way)))), what);
+    return row;
+  }));
+  $('fields').replaceChildren();
+  $('copy').textContent = 'Copy';
+  $('close').textContent = m.state === 'busy' ? 'Stop' : 'Close';
+  view('answer', m.title); // a question has its own way to say no, so it has no Close button
   $('text').scrollTop = 0;
-  helper.call('size', h);
+  size();
 });
+$('back').onclick = back;
 $('copy').onclick = () => helper.call('copy', $('text').textContent).then(() => { $('copy').textContent = 'Copied'; });
 $('close').onclick = close;
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('check').hidden ? close() : back(); });
 </script>
 </body>
 </html>

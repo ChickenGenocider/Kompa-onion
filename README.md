@@ -40,6 +40,14 @@ Right-click and pick "Summarise my screen", "Explain my screen" or "Define copie
 "Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time from the "AI" menu.
 It takes one picture of the screen, only when you ask, and sends it to the AI you chose. Keys are stored encrypted on your computer.
 
+Under a summary or explanation you may also get buttons, when they fit what is on the screen:
+- **Open link:** shows the whole address first, so you can check and correct it.
+- **Email them:** shows the address, subject and message, then opens them as a draft in Gmail or your mail app. You send it yourself.
+- **Search Google:** searches for the words shown beside it.
+- **Excel** or **Google Sheets:** for a table on the screen. Excel gets a file in your Downloads folder. For Google Sheets the table is copied, and you paste it into the new sheet.
+
+The AI reads all of this from a picture, so check addresses and numbers. Small models may suggest less, or nothing.
+
 ### Saving and history
 Right-click and pick "Save what I copied" (text or a picture) or "Save a picture of my screen". "Saved and history…" opens a window with three views:
 - **Saved:** stays until you delete it.

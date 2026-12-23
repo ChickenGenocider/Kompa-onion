@@ -2,7 +2,7 @@
 // then saves things and checks the history window.
 // Run: npx electron tools/smoke.js [folder for pictures]
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
-const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen, shell } = require('electron');
 const { spawn } = require('child_process');
 const { format } = require('util');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
@@ -53,6 +53,62 @@ const setUp = async fields => {
   log('saved:', await until('saving', () => js(s, `!document.getElementById('save').disabled && document.getElementById('note').textContent`)));
 };
 
+// Asks again with an answer that suggests everything, and presses every button. Nothing really opens: the addresses are only noted.
+let reply = 'It works.';
+const closeUp = async name => { // the first picture can be one frame old, so keep the second
+  const take = () => until(`a close-up of ${name}`, () => win('Answer').webContents.capturePage().catch(() => null));
+  await wait(500); await take(); await wait(300);
+  fs.writeFileSync(path.join(out, name + '-close.png'), (await take()).toPNG());
+};
+const DID = 5; // how many lines this adds to the AI history, besides the answer
+const buttons = async () => {
+  const opened = [], press = label => js(win('Answer'), `(b => { if (!b) throw new Error('No button ' + ${JSON.stringify(label)}); b.click(); })([...document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent === ${JSON.stringify(label)}))`);
+  const last = async what => until(what, () => opened.length && opened.pop());
+  const told = part => until(`the bubble saying "${part}"`, () => js(win('Answer'), `!document.getElementById('told').hidden && document.getElementById('told').textContent.includes(${JSON.stringify(part)})`));
+  const same = (is, want) => { if (is !== want) throw new Error(`Opened ${is} instead of ${want}`); };
+  shell.openExternal = async u => { opened.push(u); };
+  shell.openPath = async f => { opened.push(f); return ''; };
+  app.setPath('downloads', app.getPath('userData'));
+  reply = 'Tea sales went up this week, and the shop asks for a reply about next month.\n\n- Green tea sold the most, with 1,200 cups.\n- Black tea was close behind and is still growing.\n- The shop wants to know by Friday whether next month works.\n- A full report is linked at the bottom of the page.\n\nNEXT\nLINK: https://example.com/reports/tea-sales?week=51&view=full\nSEARCH: average tea shop sales in winter\nEMAIL: shop@example.com | Next month | Hello,\\n\\nNext month works for me.\\n\\nThank you\nTABLE: Tea sales\n| Tea | Sold |\n|---|---|\n| Green | 1,200 |\n| =1+1 | 007 |';
+  pick('Summarise my screen');
+  log('answer with buttons:', await until('the new answer', async () => { const a = await answer('done'); return a.startsWith('Tea') && a; }));
+  if (await js(win('Answer'), `document.body.textContent.includes('NEXT')`)) throw new Error('The suggestions show up as text');
+  await painted('buttons');
+  await closeUp('buttons');
+  await press('Search Google');
+  same(await last('a search'), 'https://www.google.com/search?q=average%20tea%20shop%20sales%20in%20winter');
+  await told('Opened');
+  await press('Open link…');
+  await painted('buttons-link');
+  await closeUp('buttons-link');
+  if (opened.length) throw new Error('A link opened before it was checked');
+  const type = (name, value) => js(win('Answer'), `(t => { t.value = ${JSON.stringify(value)}; t.oninput(); })(document.querySelector('textarea[name=${name}]'))`);
+  await type('url', 'file:///etc/passwd');
+  await press('Open');
+  await told('not a web address');
+  await type('url', 'example.com/fixed');
+  await press('Open');
+  same(await last('a link'), 'https://example.com/fixed');
+  await told('Opened');
+  await press('Email them…');
+  await painted('buttons-email');
+  await closeUp('buttons-email');
+  await press('Mail app');
+  same(await last('an email'), 'mailto:shop@example.com?subject=Next%20month&body=Hello%2C%0D%0A%0D%0ANext%20month%20works%20for%20me.%0D%0A%0D%0AThank%20you');
+  await told('Send it when');
+  await press('Excel');
+  const file = await last('a spreadsheet');
+  log('made', path.basename(file), fs.statSync(file).size, 'bytes');
+  await told('Downloads');
+  await press('Google Sheets');
+  same(await last('a new sheet'), 'https://sheets.new');
+  same(await clipboard.readText(), "Tea\tSold\nGreen\t1,200\n'=1+1\t'007");
+  await told('+V');
+  await painted('buttons-told');
+  await closeUp('buttons-told');
+  log('every button works');
+};
+
 // Saves one of each, uses the character, then reads and deletes it all in the window.
 const saving = async () => {
   const skull = win('Screaming skull clock');
@@ -90,7 +146,7 @@ const saving = async () => {
   await press('.foot button', 0);
   await until('the picture copied back', async () => (await clipboard.read()).some(i => i.types.includes('image/png')));
   await press('#ai');
-  log('AI help:', await rows('ai', 3));
+  log('AI help:', await rows('ai', 4 + DID));
   await look('history-ai');
   await press('.foot button:nth-of-type(2)');
   await press('#touch');
@@ -154,7 +210,7 @@ const nosy = async () => {
 
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
-  const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: 'It works.' } }] }))));
+  const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: reply } }] }))));
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   await until('the character', () => win('Screaming skull clock')?.isVisible());
   await wait(4000);
@@ -173,6 +229,7 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('again, with the other windows closed:', await answer('done'));
   await painted('again');
+  await buttons();
   await nosy();
   await saving();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes

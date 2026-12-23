@@ -45,8 +45,15 @@ It notices which app is in front, for how long, frequent switching and breaks, a
 - **Windows** is asked directly through its own functions, using the `koffi` package. **A Mac** is asked with its built-in `lsappinfo` command, which needs no permission.
 - **Quiet** during full screen, games and presentations on Windows. Remarks are left out of shared screens where the system supports that.
 
+## 9. Buttons under an answer
+After a summary or explanation, the bubble can offer to open a link, start an email, search Google, or put a table in Excel or Google Sheets.
+- **One question, not two:** the AI gives its suggestions in the same answer, as plain lines. Small models often get JSON wrong.
+- **Checked first:** links and emails are shown in full and can be corrected before they open, because an AI can misread a letter or pick the wrong person. Emails are only drafts.
+- **A real Excel file instead of a .csv,** so that text from the screen can never run as a formula, and phone numbers stay whole.
+
 ## Where it stands
-- App version 1.4.0.
+- App version 1.5.0.
+- The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
