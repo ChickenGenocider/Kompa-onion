@@ -435,10 +435,12 @@ const render=t=>{size();const s=t-st.scream,a=ss(.36,.50,s)*(1-ss(2.75,3.3,s)),i
 
 /* ---------- behaviour ---------- */
 const T=()=>performance.now()/1000;
-const shriek=()=>{if(T()-st.scream<3.4)return;st.scream=T();st.angry=0;play(SOUND[wanted].scream)};
+let did=()=>{}; // boot() points this at the packaged app's history
+const shriek=(why='asked')=>{if(T()-st.scream<3.4)return;did(why);st.scream=T();st.angry=0;play(SOUND[wanted].scream)};
 const zoneAt=(x,y)=>{if(!ROOT||!A)return null;const u=Math.abs(toPx([.1,-.1,.6])[0]-toPx([-.1,-.1,.6])[0])/.2;let best=null,b=1;for(const[n,p,rx,ry]of[['hour',[-A.eye[0],A.eye[1],A.eye[2]],...A.er],['minute',A.eye,...A.er],...A.zones]){const q=toPx(p),d=Math.hypot((x-q[0])/rx/u,(y-q[1])/ry/u);if(d<b&&(n!=='bone'||!best)){b=n==='bone'?1:d;best=n}}return best};
 const poke=(z,x,y)=>{const t=T();if(t-st.scream<3.3)return;const dx=x/cv.clientWidth-.5,dy=y/cv.clientHeight-.4;st.angry+=1;
- if(st.angry>=6)return shriek(); // it has had enough
+ if(st.angry>=6)return shriek('cross'); // it has had enough
+ did({hour:'hour',minute:'minute',nose:'nose',teeth:'mouth',jaw:'mouth'}[z]||'head');
  st.vy-=dx*5;st.vp-=dy*2.5;st.vr+=(Math.random()-.5)*3;
  if(z==='hour'||z==='minute'){const i=z==='hour'?0:1;st.sq[i]=.1;st.sqv[i]=6;st.nip=t+.1;st.vp-=2.2;play(SOUND[wanted].eye)}
  else if(z==='nose'){st.puff=t+.28;st.puffAt=xf(ROOT,A.nose);st.puffKind=1;st.vp-=3;setTimeout(()=>{st.vp+=7},260);play(SOUND[wanted].nose)}
@@ -449,7 +451,7 @@ every.value=String(store.get('every',60));if(!every.value)every.value='60';vol.v
 const slot=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),k=+every.value;return k?{id:n.toDateString()+Math.floor(m/k),late:(m%k)*60+n.getSeconds(),left:(k-m%k)*60-n.getSeconds()}:null};
 let last=slot()?.id;
 const left=()=>{const s=slot();next.replaceChildren();if(!s){next.textContent='It will only scream if you provoke it';return}const h=Math.floor(s.left/3600),m=Math.floor(s.left/60)%60,b=document.createElement('b');b.textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s.left%60).padStart(2,'0');next.append('Next scream in ',b)};
-const tick=()=>{digits();left();const s=slot();if(s&&s.id!==last){last=s.id;if(s.late<75)shriek()}st.angry=Math.max(0,st.angry-.12)};
+const tick=()=>{digits();left();const s=slot();if(s&&s.id!==last){last=s.id;if(s.late<75)shriek('time')}st.angry=Math.max(0,st.angry-.12)};
 setInterval(tick,250);tick();
 const setEvery=v=>{every.value=String(v);store.set('every',+v);last=slot()?.id;left()};
 every.onchange=()=>setEvery(every.value);vol.oninput=()=>{store.set('vol',+vol.value);if(master)master.m.gain.value=loud()};h24.onchange=()=>{store.set('h24',h24.checked);digits()};
@@ -479,14 +481,14 @@ const boot=async()=>{const D=await window.claude?.use?.('desktop');if(!D)return;
  const now=await D.window.getOptions().catch(()=>null),perm=await D.permissions.state('overlay').catch(()=>'unavailable');
  const lift=async()=>{try{const a=await D.window.setOptions({frame:false,transparent:true,alwaysOnTop:true,hasShadow:false,resizable:false,maximizable:false,fullscreenable:false,dragHeight:0,...dims(SIZES.Medium)});if(a.applied==='next_open')say('Almost there. Close this app and open it again, and it will float on your desktop.')}catch(e){say('Windows would not let it float: '+e.message)}};
  if(!now?.applied?.transparent||perm!=='granted'){desk.textContent='Let it float on my desktop';desk.hidden=false;desk.onclick=async()=>{try{if(await D.permissions.state('overlay')==='denied')await D.permissions.manage();const p=await D.permissions.request(['overlay','menu-bar']);if(p.overlay==='granted')await lift();else say('It needs the floating window permission to leave this window.')}catch(e){say('That did not work: '+e.message)}};if(perm==='granted')lift();if(!now?.applied?.transparent)return}
- mini=true;document.documentElement.classList.add('mini');
+ mini=true;did=what=>D.did?.({what,who:wanted}).catch(()=>{});document.documentElement.classList.add('mini');
  wake(); // the packaged app is allowed to make sound without a first click
  let B=null,wide=clamp(+store.get('w',SIZES[store.get('size','Medium')]||300)||300,140,640);const bounds=async()=>{const b=await D.window.getBounds().catch(()=>null);if(b)B={x:b.x,y:b.y,...dims(wide)}},keep=()=>{if(B)store.set('pos',{x:B.x,y:B.y})};
  const pos=store.get('pos',null),shows=await D.screen.getAllDisplays().catch(()=>[]),fits=pos&&shows.some(({workArea:a})=>pos.x+60>a.x&&pos.x+60<a.x+a.width&&pos.y+60>a.y&&pos.y+60<a.y+a.height);
  await(fits?D.window.setBounds({...pos,...dims(wide)}):D.window.place({anchor:'bottom_right',margin:12,...dims(wide)})).catch(()=>{});await bounds();
  let sizing=false,todo=0;const resize=async w=>{wide=Math.round(clamp(w,140,640));store.set('w',wide);todo=1;if(sizing||!B)return;sizing=true;while(todo){todo=0;const n=dims(wide),t={x:Math.round(B.x+(B.width-n.width)/2),y:Math.round(B.y+(B.height-n.height)/2),...n};await D.window.setBounds(t).catch(()=>{});B=t}sizing=false;await bounds();keep();tray()};
  const radio=(label,on,f)=>({label,type:'radio',checked:on,click:()=>{f();tray()}});
- const items=()=>[{label:'Character',submenu:[...who.options].map(o=>radio(o.textContent,o.value===wanted,()=>wear(o.value)))},{label:'Scream now',click:()=>{wake();setTimeout(shriek,60)}},{label:'Scream',submenu:[...every.options].map(o=>radio(o.textContent,o.value===every.value,()=>setEvery(o.value)))},{label:'Volume',submenu:[['Mute',0],['Low',25],['Medium',60],['Loud',100]].map(([l,v])=>radio(l,+vol.value===v,()=>{vol.value=v;vol.oninput()}))},{label:'Size',submenu:Object.entries(SIZES).map(([n,w])=>radio(n,wide===w,()=>resize(w)))},
+ const items=()=>[{label:'Character',submenu:[...who.options].map(o=>radio(o.textContent,o.value===wanted,()=>{const other=o.value!==wanted;wear(o.value);if(other)did('wear')}))},{label:'Scream now',click:()=>{wake();setTimeout(shriek,60)}},{label:'Scream',submenu:[...every.options].map(o=>radio(o.textContent,o.value===every.value,()=>setEvery(o.value)))},{label:'Volume',submenu:[['Mute',0],['Low',25],['Medium',60],['Loud',100]].map(([l,v])=>radio(l,+vol.value===v,()=>{vol.value=v;vol.oninput()}))},{label:'Size',submenu:Object.entries(SIZES).map(([n,w])=>radio(n,wide===w,()=>resize(w)))},
   {label:'24-hour',type:'checkbox',checked:h24.checked,click:()=>{h24.checked=!h24.checked;h24.onchange();tray()}},{label:'Back to the corner',click:async()=>{await D.window.place({anchor:'bottom_right',margin:12,...dims(wide)}).catch(()=>{});await bounds();keep()}}];
  const tray=()=>D.tray.set({icon:img,iconIsTemplate:false,toolTip:'Skull clock',menu:items()}).catch(()=>{});if(await D.permissions.state('menu-bar').catch(()=>'')==='granted')tray();
  cv.addEventListener('contextmenu',e=>{e.preventDefault();D.Menu.popup(items()).catch(()=>{})});

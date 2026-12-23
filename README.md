@@ -31,6 +31,14 @@ Right-click and pick "Summarise my screen", "Explain my screen" or "Define copie
 "Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time from the "AI" menu.
 It takes one picture of the screen, only when you ask, and sends it to the AI you chose. Keys are stored encrypted on your computer.
 
+### Saving and history
+Right-click and pick "Save what I copied" (text or a picture) or "Save a picture of my screen". "Saved and history…" opens a window with three views:
+- **Saved:** stays until you delete it.
+- **AI help:** what you asked and what the AI answered. The pictures it looked at are not kept.
+- **Interactions:** pokes, screams and character changes.
+
+History is deleted after 30 days. You can pick another time, or turn it off. All of it is ordinary, unencrypted files on your own computer.
+
 ## More
 - [CLAUDE.md](CLAUDE.md): how the project works, and the rules to follow when changing it
 - [docs/HISTORY.md](docs/HISTORY.md): how it got here

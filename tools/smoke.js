@@ -1,7 +1,8 @@
-// Runs the real app, sets up an AI the way a person would, asks for a summary and checks that an answer shows.
+// Runs the real app, sets up an AI the way a person would, asks for a summary and checks that an answer shows,
+// then saves things and checks the history window.
 // Run: npx electron tools/smoke.js [folder for pictures]
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
-const { app, BrowserWindow, desktopCapturer, Menu, screen } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen } = require('electron');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 
 const out = path.resolve(process.argv.at(-1).endsWith('smoke.js') ? os.tmpdir() : process.argv.at(-1));
@@ -47,6 +48,66 @@ const setUp = async fields => {
   log('saved:', await until('saving', () => js(s, `!document.getElementById('save').disabled && document.getElementById('note').textContent`)));
 };
 
+// Saves one of each, uses the character, then reads and deletes it all in the window.
+const saving = async () => {
+  const skull = win('Screaming skull clock');
+  await clipboard.writeText('A line worth keeping.\n'.repeat(12));
+  pick('Save what I copied');
+  log('saved text:', await answer('note'));
+  await until('the short message going away', () => !win('Answer').isVisible());
+  await clipboard.write([new ClipboardItem({ 'image/png': new Blob([(await skull.webContents.capturePage()).toPNG()], { type: 'image/png' }) })]);
+  pick('Save what I copied');
+  await answer('note');
+  await until('the short message going away', () => !win('Answer').isVisible());
+  pick('Save a picture of my screen');
+  await answer('note');
+  await js(skull, `skull.poke('nose', 100, 100); skull.poke('nose', 100, 100); skull.poke('hour', 100, 100); skull.shriek()`);
+  pick('Saved and history…');
+  const w = await until('history window', () => win('Saved and history'));
+  const rows = (view, n) => until(`${n} lines in ${view}`, async () => {
+    const r = await js(w, `document.getElementById('list')?.dataset.view === '${view}' && [...document.querySelectorAll('article')].map(a => a.querySelector('h3').textContent + ' | ' + (a.querySelector('.text')?.textContent.slice(0, 40) ?? ''))`);
+    return r && r.length === n && (r.length ? r : ['none']);
+  });
+  const press = (sel, i = 0) => js(w, `document.querySelectorAll(${JSON.stringify(sel)})[${i}].click()`);
+  // The first picture can fail or be one frame old, so take a second.
+  const look = async name => {
+    const take = () => until(`a picture of ${name}`, () => w.webContents.capturePage().catch(() => null));
+    await take(); await wait(300);
+    fs.writeFileSync(path.join(out, name + '.png'), (await take()).toPNG());
+  };
+  log('Saved:', await rows('saved', 3));
+  await until('both small pictures', () => js(w, `[...document.querySelectorAll('.pic img')].filter(i => i.naturalWidth > 50).length === 2`));
+  await look('history-saved');
+  await press('.pic');
+  await until('the full picture', () => js(w, `document.getElementById('full').naturalWidth`)).then(n => log('full picture is', n, 'wide'));
+  await look('history-picture');
+  await press('#shut');
+  await press('.foot button', 0);
+  await until('the picture copied back', async () => (await clipboard.read()).some(i => i.types.includes('image/png')));
+  await press('#ai');
+  log('AI help:', await rows('ai', 3));
+  await look('history-ai');
+  await press('.foot button:nth-of-type(2)');
+  await press('#touch');
+  log('Interactions:', await rows('touch', 3));
+  await look('history-interactions');
+  dialog.showMessageBox = async () => ({ response: 0 });
+  await js(w, `(k => { k.value = '0'; k.onchange(); })(document.getElementById('keep'))`);
+  await rows('touch', 0);
+  await press('#ai');
+  await rows('ai', 0);
+  await press('#saved');
+  log('Saved, with an answer kept:', await rows('saved', 4));
+  await press('#clear');
+  await rows('saved', 4);
+  await press('#clear');
+  await rows('saved', 0);
+  const folder = path.join(app.getPath('userData'), 'history'), left = fs.readdirSync(path.join(folder, 'pictures'));
+  if (left.length) throw new Error(`Pictures left after deleting: ${left}`);
+  log('history folder after deleting:', fs.readdirSync(folder).join(' '));
+  w.close();
+};
+
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
   const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: 'It works.' } }] }))));
@@ -68,6 +129,7 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('again, with the other windows closed:', await answer('done'));
   await painted('again');
+  await saving();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
   pick('Summarise my screen');
   log('picture stuck, at first:', await answer('busy'));

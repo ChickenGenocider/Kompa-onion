@@ -18,6 +18,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
 | `.github/workflows/build.yml` | Builds the `.exe` and `.dmg` on GitHub |
 | `build-windows.bat` | Builds the `.exe` on a Windows PC |
+| `journal.js` | What the app remembers: saved items and history, as files on the computer. No Electron in it, so `npm test` can check it |
+| `history.js`, `history.html`, `history-preload.js` | "Save what I copied", "Save a picture of my screen", and the "Saved and history" window |
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
 | `tools/preview.py` | Renders each character to an image for checking |
 | `tools/test_ai.js` | `npm test`: checks what is sent to each AI service |
@@ -33,11 +35,17 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - Settings live in localStorage under `skull.`: `who`, `every`, `vol`, `h24`, `w` (width), `pos`.
 - `window.skull` is a handle for testing: `render(t)`, `halt()`, `avatar(name)`, `poke(zone,x,y)`, `shriek()`.
 
+### Saved items and history
+- To add a line to the history from anywhere in the app: `require('./journal').add(view, { title, text, who })`. `view` is `ai` for anything an AI answered, or `touch` for anything between the person and the character. It never throws.
+- The page reports pokes and screams with `did(what)`. `history.js` holds the list of names it may use, so the page cannot write its own text into the history.
+- Everything is in the `history` folder inside the app's own data folder (`%APPDATA%\Skull Clock` on Windows). History is deleted after 30 days unless the person picks another time. Saved items stay until deleted.
+- **Renaming the app moves its data folder.** Set the old folder with `app.setPath('userData', …)` or move it, or people lose their saved items, history and AI settings.
+
 ### Adding a character
 1. Write its shape functions near the others and add an entry to `AV`.
 2. Add its voice to `SOUND`, with all five sounds.
 3. Add its paint to `others()` in the shader with a new `who` number.
-4. Add an `<option>` to `#who`. The right-click menu reads its list from there.
+4. Add an `<option>` to `#who`. The right-click menu reads its list from there. Add its name to `NAMES` in `history.js`.
 5. Run `tools/preview.py` and look at the result.
 
 ## How the screen help works
