@@ -1,0 +1,37 @@
+# Roadmap
+
+## Before anything new
+Open the `.exe` on a real Windows PC and check that it:
+1. floats with no box behind it
+2. screams from the right-click menu
+3. stays the same size when dragged
+4. switches between all four characters
+5. quits from the tray icon
+
+Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people can download them without an account.
+
+## Next idea: characters that know what you are doing
+**Status: being discussed. Nothing is built.**
+
+| Level | What it does | Needs AI |
+|---|---|---|
+| 1. Nosy | Knows which app is open, for how long, and when you are idle. Makes jokes about it | No |
+| 2. Sidekick | "Save this" keeps copied text or a screenshot in a notes file on the computer | No |
+| 3. Eyes | When clicked, looks at the screen, then explains, jokes or offers to save details | Yes |
+| 4. Always watching | Looks by itself and speaks up | Yes, constantly |
+
+**Suggested:** levels 1 to 3, looking only when clicked. Level 4 is likely to be annoying and is the worst for privacy.
+
+**Still to decide**
+- Cloud AI (smarter, paid by use, sends the picture out) or a small model on the computer (private, free, slower).
+- What the characters may joke about, and how often.
+
+**Proposed ground rules**
+- It looks only when asked, and shows clearly when it is looking.
+- A list of apps it must never look at.
+- Each person uses their own AI key. No key ships with the app.
+- Macs will ask for screen recording permission.
+
+## Smaller ideas
+- Bring the chrysalis or the realistic skull back as characters.
+- Sign the apps, so the first-run warnings go away. This usually costs money.

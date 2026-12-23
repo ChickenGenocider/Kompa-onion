@@ -1,0 +1,35 @@
+# History
+
+Everything below happened on 23 December 2026. Newest last.
+
+## 1. The chrysalis
+The first idea was a 3D chrysalis that opens into a human every hour, following the real clock. It then became a desktop companion in the spirit of Clippy: see-through, always on top, with a speech bubble. It was dropped the same day in favour of a skull clock.
+Kept in `archive/chrysalis.html`. Its floating mode still has the dark box problem described below.
+
+## 2. The realistic skull
+Hours in one eye socket, minutes in the other, poke reactions, and a scream made in code, at a chosen interval.
+- **Problem:** a dark box behind the floating skull. **Cause:** the page was marked as dark. **Fixed.**
+
+Kept in `archive/realistic-skull.html`, as it was after that fix.
+
+## 3. The sugar skull
+The realistic one felt too detailed, so it became a cute painted sugar skull: big head, small jaw, glossy white, flowers and hearts. The painting is original, in the folk style. The scream became higher and the slime became confetti.
+- **Teeth:** the first ones looked like floating pills. Rebuilt as fitted teeth set in gums, with a slight overbite.
+- **Problem:** it grew while being dragged. **Fix:** the size is now sent with every move.
+- **Added:** sizes from the menu, the scroll wheel, and small plus and minus buttons.
+
+## 4. More characters
+Pig, alien and robot, each with its own look, background and voice. The robot is an original wind-up tin toy, chosen over copying a film character.
+
+## 5. An app without Claude
+It began as a Claude artifact, which floats only for people who have the Claude desktop app. The Electron project was added so anyone can run it.
+- The first GitHub run built Windows straight away. The Mac half waited 15 minutes for a free machine and was cancelled, then passed on a retry.
+- A second full run lost its Mac half the same way, so the Mac job moved to Intel machines.
+- The third run passed for both.
+
+## Where it stands
+- App version 1.1.0.
+- Both apps **build** without errors. Neither has been confirmed working on a real Windows PC or Mac yet.
+- Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.
+- The Claude artifact version has been seen floating on a real Windows laptop.
+- The apps are not signed, so Windows and Mac show a warning the first time.

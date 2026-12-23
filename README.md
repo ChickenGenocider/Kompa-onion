@@ -21,3 +21,8 @@ The app is not signed with a paid certificate, so both systems warn about it.
 ## Using it
 Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
 The tray or menu bar icon has "Start with this computer" and "Quit".
+
+## More
+- [CLAUDE.md](CLAUDE.md): how the project works, and the rules to follow when changing it
+- [docs/HISTORY.md](docs/HISTORY.md): how it got here
+- [docs/ROADMAP.md](docs/ROADMAP.md): what is next
