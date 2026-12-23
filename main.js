@@ -1,8 +1,10 @@
 // Skull Clock: a small see-through window that stays on top, plus a tray icon.
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, screen } = require('electron');
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, powerMonitor, screen } = require('electron');
 const path = require('path');
 const helper = require('./helper');
 const history = require('./history');
+const journal = require('./journal');
+const nosy = require('./nosy');
 
 let win = null, tray = null, trayItems = [];
 const mac = process.platform === 'darwin';
@@ -32,7 +34,7 @@ const drawTray = () => {
     click: item => { app.setLoginItemSettings({ ...login, openAtLogin: item.checked }); drawTray(); },
   });
   own.push({ label: 'Quit', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
+  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
 };
 
 const calls = {
@@ -48,12 +50,25 @@ const calls = {
   show: () => win.show(),
   did: history.did,
   tray: items => { trayItems = items; drawTray(); },
-  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
+  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
 };
 ipcMain.handle('skull', (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return null;
   return calls[name](arg);
 });
+
+// The nosy half decides what to say. These are the only things it can reach.
+const page = code => win ? win.webContents.executeJavaScript(code) : Promise.reject(new Error('closed'));
+const forNosy = {
+  folder: () => app.getPath('userData'),
+  idle: () => powerMonitor.getSystemIdleTime(),
+  name: who => history.NAMES[who],
+  who: () => page(`document.getElementById('who').value`),
+  remark: m => helper.remark(m),
+  mouth: () => page(`{const s = window.skull.st, go = () => { s.chat = performance.now() / 1000; }; go(); setTimeout(go, 900); 0}`).catch(() => {}),
+  log: entry => journal.add('touch', entry),
+  changed: () => drawTray(),
+};
 
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
@@ -78,5 +93,6 @@ app.whenReady().then(() => {
   tray.setToolTip('Skull Clock');
   tray.on('click', () => { if (!mac && win) win.show(); });
   drawTray();
+  nosy.start(forNosy);
 });
 app.on('window-all-closed', () => app.quit());

@@ -3,6 +3,8 @@
 // Run: npx electron tools/smoke.js [folder for pictures]
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
 const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen } = require('electron');
+const { spawn } = require('child_process');
+const { format } = require('util');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 
 const out = path.resolve(process.argv.at(-1).endsWith('smoke.js') ? os.tmpdir() : process.argv.at(-1));
@@ -10,7 +12,10 @@ fs.mkdirSync(out, { recursive: true });
 const root = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
 app.setAppPath(root);
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'skull-')));
-const t0 = Date.now(), log = (...a) => console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
+const t0 = Date.now(), lines = [];
+const log = (...a) => { const l = format(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a); lines.push(l); console.log(l); };
+// GitHub shows only ten notices per step, so put everything in one.
+const done = code => { if (process.env.GITHUB_ACTIONS) console.log(`::notice::${lines.join('\n').replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`); app.exit(code); };
 process.on('unhandledRejection', e => log('UNHANDLED', e));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (what, f, ms = 20000) => {
@@ -108,6 +113,45 @@ const saving = async () => {
   w.close();
 };
 
+// Says yes to the nosy question, opens a program, and checks that it is noticed and joked about.
+const nosy = async () => {
+  const item = label => menu.find(i => i.label === 'Nosy').submenu.find(i => i.label?.startsWith(label));
+  if (!menu.some(i => i.label === 'Nosy')) return log('nosy: not available on this system');
+  win('Answer').hide();
+  const remark = what => until(what, async () => {
+    const b = win('Answer');
+    return b?.isVisible() && await js(b, `document.getElementById('box').className === 'remark' && document.getElementById('title').textContent + ': ' + document.getElementById('text').textContent`);
+  }, 60000);
+  const keep = async name => fs.writeFileSync(path.join(out, name + '.png'), (await win('Answer').webContents.capturePage()).toPNG());
+  log('nosy question:', await remark('the nosy question'));
+  await wait(500);
+  await keep('nosy-question');
+  await js(win('Answer'), `document.querySelector('#acts button').click()`);
+  await until('the thank you', async () => (await remark('a thank you')).includes('Excellent'));
+  const other = process.platform === 'win32' ? spawn('notepad.exe') : process.platform === 'darwin' ? spawn('open', ['-a', 'TextEdit']) : null;
+  const seen = await until('noticing the open program', () => item('Never notice ')?.label, 30000).catch(e => { if (process.platform !== 'linux') throw e; });
+  log('nosy menu offers:', seen);
+  win('Answer').hide();
+  item('What am I up to?').click();
+  log('nosy remark:', await remark('a remark'));
+  await wait(500);
+  await keep('nosy-remark');
+  log(`nosy remark in a shared screen: ${Math.round(await shot('nosy-shared') * 100)}% visible`);
+  if (seen) {
+    item('Never notice ').click();
+    win('Answer').hide();
+    item('What am I up to?').click();
+    log('nosy, once told to ignore it:', await remark('a remark'));
+  }
+  win('Answer').hide();
+  const told = require(path.join(root, 'journal')).list('touch').map(e => `${e.who}: ${e.title}`);
+  if (!told.length) throw new Error('The remark is not in the history');
+  log('nosy in the history:', told[0]);
+  item('Joke about what I am doing').click(); // off again, so it stays out of the other checks
+  require(path.join(root, 'journal')).clear('touch');
+  other?.kill();
+};
+
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
   const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: 'It works.' } }] }))));
@@ -129,11 +173,12 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('again, with the other windows closed:', await answer('done'));
   await painted('again');
+  await nosy();
   await saving();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
   pick('Summarise my screen');
   log('picture stuck, at first:', await answer('busy'));
   log('picture stuck, in the end:', await answer('error'));
   log('diary:', fs.readFileSync(path.join(app.getPath('userData'), 'helper-log.txt'), 'utf8').trim().replace(/\S+Z /g, '').split('\n').join(' > '));
-  app.exit(0);
-}).catch(async e => { log('FAILED', e.message); await shot('failed').catch(() => {}); app.exit(1); });
+  done(0);
+}).catch(async e => { log('FAILED', e.message); await shot('failed').catch(() => {}); done(1); });

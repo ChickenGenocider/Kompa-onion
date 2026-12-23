@@ -91,6 +91,7 @@ ipcMain.handle('history', async (e, name, arg) => {
 });
 
 module.exports = {
+  NAMES,
   did,
   start: () => journal.open(path.join(app.getPath('userData'), 'history'), () => win?.webContents.send('changed')),
   menu: () => [

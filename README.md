@@ -22,6 +22,15 @@ The app is not signed with a paid certificate, so both systems warn about it.
 Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
 The tray or menu bar icon has "Start with this computer" and "Quit".
 
+### The nosy character
+Soon after it starts, it asks whether it may be nosy. If you say yes, it notices which app you are in, for how long, and when you come back from a break, and jokes about it. Each character has its own jokes.
+- It sees the app's name only: no window titles, web addresses or pictures. It never sends the name anywhere, or to the AI.
+- Right-click > Nosy: turn it on or off, choose how often it speaks, or pick "Never notice" for the app you were just using.
+- It never notices password managers. On Windows it stays quiet during full screen, games and presentations.
+- Its remarks are kept under "Saved and history", unless you turn history off there.
+- "What am I up to?" gets you a joke straight away.
+- To change the jokes, edit `jokes.js`.
+
 ### Help with your screen
 Right-click and pick "Summarise my screen", "Explain my screen" or "Define copied word". The first time, choose an AI in the settings window:
 - **Claude, Gemini or OpenRouter:** paste your own key. You pay that service for what you use.
