@@ -1,14 +1,19 @@
 # Roadmap
 
-## Before anything new
-Open the `.exe` on a real Windows PC and check that it:
+## Next up
+1. **Try version 1.5.0 for real:** the buttons under an answer with a real AI, Gmail, Excel and Google Sheets, then models on the same computer, saving, history and the nosy character.
+2. **Choose the app's name.** Kompa is the working favourite, but it is not decided, and nobody has checked whether it is free to use. Before renaming, read the note about the data folder in `CLAUDE.md`.
+3. **A public download page** on GitHub Releases, so people can download the apps without an account.
+
+## Basic checks
+The app runs on a real Windows PC, but nobody has written down which of these were checked there. Open the `.exe` and check that it:
 1. floats with no box behind it
 2. screams from the right-click menu
 3. stays the same size when dragged
 4. switches between all four characters
 5. quits from the tray icon
 
-Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people can download them without an account.
+Then try the `.dmg` on a Mac.
 
 ## Next idea: characters that know what you are doing
 **Status: "Nosy" and "Sidekick" are built, and "Eyes" for summaries, explanations and word definitions. "Always watching" is not.**
