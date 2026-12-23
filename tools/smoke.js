@@ -4,6 +4,7 @@
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
 const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen } = require('electron');
 const { spawn } = require('child_process');
+const { format } = require('util');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 
 const out = path.resolve(process.argv.at(-1).endsWith('smoke.js') ? os.tmpdir() : process.argv.at(-1));
@@ -11,7 +12,10 @@ fs.mkdirSync(out, { recursive: true });
 const root = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
 app.setAppPath(root);
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'skull-')));
-const t0 = Date.now(), log = (...a) => console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
+const t0 = Date.now(), lines = [];
+const log = (...a) => { const l = format(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a); lines.push(l); console.log(l); };
+// GitHub shows only ten notices per step, so put everything in one.
+const done = code => { if (process.env.GITHUB_ACTIONS) console.log(`::notice::${lines.join('\n').replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`); app.exit(code); };
 process.on('unhandledRejection', e => log('UNHANDLED', e));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (what, f, ms = 20000) => {
@@ -176,5 +180,5 @@ app.whenReady().then(async () => {
   log('picture stuck, at first:', await answer('busy'));
   log('picture stuck, in the end:', await answer('error'));
   log('diary:', fs.readFileSync(path.join(app.getPath('userData'), 'helper-log.txt'), 'utf8').trim().replace(/\S+Z /g, '').split('\n').join(' > '));
-  app.exit(0);
-}).catch(async e => { log('FAILED', e.message); await shot('failed').catch(() => {}); app.exit(1); });
+  done(0);
+}).catch(async e => { log('FAILED', e.message); await shot('failed').catch(() => {}); done(1); });
