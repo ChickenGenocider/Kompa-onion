@@ -15,6 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
+      - run: npm test
+      - if: runner.os == 'Windows'
+        run: npx electron tools/smoke.js smoke
+        timeout-minutes: 5
+      - if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with: { name: smoke-test-pictures, path: smoke }
       - run: npm run ${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         with:
