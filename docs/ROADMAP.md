@@ -11,12 +11,12 @@ Open the `.exe` on a real Windows PC and check that it:
 Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people can download them without an account.
 
 ## Next idea: characters that know what you are doing
-**Status: "Nosy" is built. "Eyes" is built for summaries, explanations and word definitions. The rest is not.**
+**Status: "Nosy" and "Sidekick" are built, and "Eyes" for summaries, explanations and word definitions. "Always watching" is not.**
 
 | Level | What it does | Needs AI |
 |---|---|---|
 | 1. Nosy | Knows which app is open, for how long, and when you are idle. Makes jokes about it | No |
-| 2. Sidekick | "Save this" keeps copied text or a screenshot in a notes file on the computer | No |
+| 2. Sidekick | "Save this" keeps copied text or a screenshot inside the app | No |
 | 3. Eyes | When clicked, looks at the screen, then explains, jokes or offers to save details | Yes |
 | 4. Always watching | Looks by itself and speaks up | Yes, constantly |
 

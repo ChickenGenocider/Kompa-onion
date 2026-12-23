@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Saved and history</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#fff6ec;color:#3a0b3f;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+[role=tablist]{display:flex;gap:4px;padding:14px 20px 0;border-bottom:2px solid #3a0b3f}
+[role=tab]{height:40px;padding:0 16px;border:2px solid transparent;border-bottom:0;border-radius:8px 8px 0 0}
+[role=tab][aria-selected=true]{background:#ffc531;border-color:#3a0b3f}
+button{font:600 14px system-ui,"Segoe UI",sans-serif;height:32px;padding:0 12px;border:2px solid #3a0b3f;border-radius:8px;background:none;color:#3a0b3f;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffe3a0}
+button.sure{background:#a3125a;border-color:#a3125a;color:#fff}
+#list{flex:1;overflow-y:auto;padding:4px 20px 20px}
+h2{margin:18px 0 2px;font-size:14px;color:#a3125a}
+article{padding:12px 0;border-bottom:1px solid #dcc3cf}
+.head{display:flex;align-items:baseline;gap:10px}
+h3{flex:1;min-width:0;margin:0;font-size:15px;overflow-wrap:anywhere}
+.n{font-weight:400;color:#6d4470}
+time,.who{font-size:13px;color:#6d4470}
+time{white-space:nowrap}
+.text{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.text.short{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.failed .text{color:#a3125a}
+.pic{display:block;height:auto;margin-top:8px;padding:0;border-width:1px;overflow:hidden}
+.pic img{display:block;max-width:240px;max-height:160px}
+.foot{display:flex;align-items:center;gap:6px;margin-top:8px}
+.foot .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot button{height:28px;padding:0 10px;font-size:13px}
+#empty{margin:40px 0;text-align:center;color:#6d4470}
+#more{margin-top:16px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px;border-top:2px solid #3a0b3f}
+#bar small{flex-basis:100%;font-size:13px;color:#6d4470}
+#bar #bad{color:#a3125a;font-weight:600}
+#clear{margin-left:auto}
+select{height:32px;padding:0 8px;font:inherit;font-size:14px;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px}
+dialog{width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#3a0b3f}
+dialog button{position:fixed;top:12px;right:12px;background:#ffc531}
+#full{display:block;width:100%;height:100%;object-fit:contain}
+:focus-visible{outline:3px solid #a3125a;outline-offset:1px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div role="tablist" aria-label="What to show">
+  <button role="tab" type="button" id="saved" aria-controls="list">Saved</button>
+  <button role="tab" type="button" id="ai" aria-controls="list">AI help</button>
+  <button role="tab" type="button" id="touch" aria-controls="list">Interactions</button>
+</div>
+<div id="list" role="tabpanel" tabindex="0"></div>
+<div id="bar">
+  <label id="keepRow">Keep history for <select id="keep"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">a year</option><option value="0">no time (off)</option></select></label>
+  <button id="clear" type="button"></button>
+  <small id="about"></small><small id="bad" role="alert" hidden></small>
+</div>
+<dialog id="big" aria-label="Saved picture"><img id="full" alt="Saved picture, full size"><button id="shut" type="button">Close</button></dialog>
+<script>
+const $ = i => document.getElementById(i), PAGE = 100;
+const VIEWS = {
+  saved: { all: 'Delete all saved', about: 'Saved items stay on this computer until you delete them.', empty: 'Nothing saved yet. Copy something, then right-click the character and pick “Save what I copied”.' },
+  ai: { all: 'Delete AI history', about: 'Kept only on this computer. The pictures of your screen that the AI reads are not kept.', empty: 'No AI answers yet. Right-click the character and pick “Summarise my screen”.' },
+  touch: { all: 'Delete interactions', about: 'Pokes, screams and character changes. Kept only on this computer.', empty: 'Nothing yet. Go on, poke its nose.' },
+};
+let view = 'saved', shown = PAGE, turn = 0;
+const open = new Set(), thumbs = new Map(); // which long texts are unfolded, and small pictures already fetched
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const bad = e => { $('bad').textContent = e ? e.message : ''; $('bad').hidden = !e; };
+const call = async (...a) => { try { bad(); return await past.call(...a); } catch (e) { bad(e); throw e; } };
+const btn = (text, f) => { const b = el('button', '', text); b.type = 'button'; b.onclick = () => f(b); return b; };
+// Deleting cannot be undone, so it takes a second click.
+const twice = (b, ask, f) => {
+  clearTimeout(b.wait);
+  if (b.classList.contains('sure')) return f();
+  const was = b.textContent;
+  b.classList.add('sure'); b.textContent = ask;
+  b.wait = setTimeout(() => { b.classList.remove('sure'); b.textContent = was; }, 3000);
+};
+const flash = (b, text) => { const was = b.textContent; b.textContent = text; setTimeout(() => { b.textContent = was; }, 1500); };
+const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const day = t => {
+  const d = new Date(t), y = new Date();
+  if (d.toDateString() === y.toDateString()) return 'Today';
+  y.setDate(y.getDate() - 1);
+  return d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const row = e => {
+  const v = view, a = el('article', e.failed ? 'failed' : ''), head = el('div', 'head'), h = el('h3', '', e.title);
+  if (e.n) h.append(el('span', 'n', ` × ${e.n}`));
+  head.append(h, el('time', '', e.n && clock(e.at) !== clock(e.last) ? `${clock(e.at)} to ${clock(e.last)}` : clock(e.at)));
+  a.append(head);
+  if (e.text) {
+    const t = el('p', 'text' + (open.has(e.id) ? '' : ' short'), e.text);
+    a.append(t);
+  }
+  if (e.picture) {
+    const p = btn('', async () => { $('full').src = await call('picture', { id: e.id }); $('big').showModal(); }), img = el('img');
+    p.className = 'pic'; p.title = 'See it full size'; img.alt = e.title;
+    p.append(img); a.append(p);
+    if (!thumbs.has(e.id)) thumbs.set(e.id, call('picture', { id: e.id, small: true }));
+    thumbs.get(e.id).then(u => { img.src = u; }, () => { thumbs.delete(e.id); });
+  }
+  const foot = el('div', 'foot');
+  foot.append(el('span', 'who', e.who));
+  if (v !== 'touch') foot.append(btn('Copy', b => call('copy', { view: v, id: e.id }).then(() => flash(b, 'Copied'), () => {})));
+  if (v === 'ai' && !e.failed) foot.append(btn('Save', b => call('save', e.id).then(() => flash(b, 'Saved'), () => {})));
+  foot.append(btn('Delete', b => twice(b, 'Really delete?', () => call('remove', { view: v, id: e.id }).catch(() => {}))));
+  a.append(foot);
+  return a;
+};
+const draw = async () => {
+  const me = ++turn;
+  let all;
+  try { all = await past.call('list', view); } catch (e) { return bad(e); }
+  if (me !== turn) return;
+  const at = $('list').scrollTop, out = [];
+  let last = '';
+  for (const e of all.slice(0, shown)) { const d = day(e.at); if (d !== last) out.push(el('h2', '', last = d)); out.push(row(e)); }
+  if (!all.length) { const p = el('p', '', VIEWS[view].empty); p.id = 'empty'; out.push(p); }
+  if (all.length > shown) { const m = btn('Show older', () => { shown += PAGE; draw(); }); m.id = 'more'; out.push(m); }
+  $('list').replaceChildren(...out);
+  $('list').dataset.view = view;
+  $('list').scrollTop = at;
+  for (const t of document.querySelectorAll('.text.short')) if (t.scrollHeight > t.clientHeight + 2) {
+    const e = all[[...document.querySelectorAll('article')].indexOf(t.parentElement)];
+    t.after(btn('Show all', b => { open.add(e.id); t.classList.remove('short'); b.remove(); }));
+  }
+  $('clear').disabled = !all.length;
+  $('clear').hidden = !all.length;
+};
+const show = v => {
+  view = v; shown = PAGE; bad();
+  for (const t of Object.keys(VIEWS)) { $(t).setAttribute('aria-selected', t === v); $(t).tabIndex = t === v ? 0 : -1; }
+  $('list').setAttribute('aria-labelledby', v);
+  $('list').scrollTop = 0;
+  $('keepRow').hidden = v === 'saved';
+  clearTimeout($('clear').wait); $('clear').className = ''; $('clear').textContent = VIEWS[v].all;
+  $('about').textContent = VIEWS[v].about;
+  return draw();
+};
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => show(v);
+document.querySelector('[role=tablist]').onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], all = Object.keys(VIEWS);
+  if (step) { const v = all[(all.indexOf(view) + step + all.length) % all.length]; show(v); $(v).focus(); }
+};
+$('clear').onclick = () => { const v = view; twice($('clear'), 'Really delete them all?', () => call('clear', v).catch(() => {})); };
+$('keep').onchange = async () => { try { $('keep').value = await call('setKeep', +$('keep').value); } catch { $('keep').value = await past.call('keep'); } };
+$('shut').onclick = () => $('big').close();
+$('big').onclose = () => { $('full').removeAttribute('src'); };
+past.onChange(draw);
+past.call('keep').then(d => { $('keep').value = d; }, bad);
+show('saved');
+</script>
+</body>
+</html>

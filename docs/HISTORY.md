@@ -34,14 +34,21 @@ The first step from the roadmap towards a helper. The right-click menu can summa
 - **Problem:** on one real Windows PC, "Summarise my screen" showed nothing at all. **Cause:** not confirmed. The same steps worked on GitHub's Windows machine. Two suspects are known Electron problems: taking the picture can hang, and a see-through window can fail to draw. **Changed in 1.2.1:** the bubble is no longer see-through, a stuck picture gives up after 10 seconds, and every failure shows a message. After that it worked on the same PC.
 - **Problem:** a chat summary credited a message to the wrong person. **Changed after 1.2.1:** the instructions now say how to tell whose message is whose. Not yet tried with a real AI.
 
-## 7. The nosy character
+## 7. Saving and history
+"Save this" from the roadmap, but kept inside the app instead of in a loose notes file. A new window shows saved items, AI answers, and interactions with the character, each in its own view.
+- **Counted as an interaction:** pokes, screams and changes of character. Dragging and resizing are not. The same thing several times in a row on one day is one line with a count.
+- **Privacy:** it all stays on the computer, screen pictures sent to an AI are not kept, and history is deleted after 30 days unless the person picks another time.
+
+## 8. The nosy character
 It notices which app is in front, for how long, frequent switching and breaks, and jokes about them in the character's own voice. No AI.
 - **It asks first,** because the app gets passed on to people who would not expect it to notice anything.
 - **Windows** is asked directly through its own functions, using the `koffi` package. **A Mac** is asked with its built-in `lsappinfo` command, which needs no permission.
 - **Quiet** during full screen, games and presentations on Windows. Remarks are left out of shared screens where the system supports that.
 
 ## Where it stands
-- App version 1.3.0.
+- App version 1.4.0.
+- Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
+- The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
 - Both apps **build** without errors. Neither has been confirmed working on a real Windows PC or Mac yet.
 - Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.

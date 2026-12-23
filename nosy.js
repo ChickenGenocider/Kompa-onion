@@ -134,7 +134,7 @@ const load = () => {
   }
   return saved;
 };
-// Only the choices are kept. What it noticed is forgotten when the app closes.
+// Only the choices are kept. What it noticed is forgotten when the app closes, but its remarks go in the history, and they can name an app.
 const store = change => {
   Object.assign(load(), change);
   try { fs.writeFileSync(file(), JSON.stringify(saved, null, 1)); } catch {}
@@ -150,7 +150,7 @@ const glance = async () => {
 };
 const voice = async () => { const w = await d.who().catch(() => 'skull'); return Object.hasOwn(LINES, w) ? w : 'skull'; };
 const talk = async (text, more = {}) => {
-  const who = await voice(), title = who[0].toUpperCase() + who.slice(1);
+  const who = await voice(), title = d.name(who);
   const shown = await d.remark({ title, text, who: '', actions: [{ label: 'Shush for an hour', run: () => { quietUntil = Date.now() + 60 * MIN; } }], ...more });
   if (shown) d.mouth();
   return shown && title;
@@ -197,7 +197,7 @@ const now = async () => {
 };
 
 module.exports = {
-  // deps: folder(), idle() in seconds, who(), remark(message), mouth(), log(entry), changed()
+  // deps: folder(), idle() in seconds, who(), name(who), remark(message), mouth(), log(entry), changed()
   start: deps => {
     d = deps;
     look = eye();

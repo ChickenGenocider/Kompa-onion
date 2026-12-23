@@ -27,6 +27,7 @@ Soon after it starts, it asks whether it may be nosy. If you say yes, it notices
 - It sees the app's name only: no window titles, web addresses or pictures. It never sends the name anywhere, or to the AI.
 - Right-click > Nosy: turn it on or off, choose how often it speaks, or pick "Never notice" for the app you were just using.
 - It never notices password managers. On Windows it stays quiet during full screen, games and presentations.
+- Its remarks are kept under "Saved and history", unless you turn history off there.
 - "What am I up to?" gets you a joke straight away.
 - To change the jokes, edit `jokes.js`.
 
@@ -38,6 +39,14 @@ Right-click and pick "Summarise my screen", "Explain my screen" or "Define copie
 
 "Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time from the "AI" menu.
 It takes one picture of the screen, only when you ask, and sends it to the AI you chose. Keys are stored encrypted on your computer.
+
+### Saving and history
+Right-click and pick "Save what I copied" (text or a picture) or "Save a picture of my screen". "Saved and history…" opens a window with three views:
+- **Saved:** stays until you delete it.
+- **AI help:** what you asked and what the AI answered. The pictures it looked at are not kept.
+- **Interactions:** pokes, screams and character changes.
+
+History is deleted after 30 days. You can pick another time, or turn it off. All of it is ordinary, unencrypted files on your own computer.
 
 ## More
 - [CLAUDE.md](CLAUDE.md): how the project works, and the rules to follow when changing it

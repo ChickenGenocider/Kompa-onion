@@ -2,6 +2,8 @@
 const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, powerMonitor, screen } = require('electron');
 const path = require('path');
 const helper = require('./helper');
+const history = require('./history');
+const journal = require('./journal');
 const nosy = require('./nosy');
 
 let win = null, tray = null, trayItems = [];
@@ -32,7 +34,7 @@ const drawTray = () => {
     click: item => { app.setLoginItemSettings({ ...login, openAtLogin: item.checked }); drawTray(); },
   });
   own.push({ label: 'Quit', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
+  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
 };
 
 const calls = {
@@ -46,8 +48,9 @@ const calls = {
   cursor: () => screen.getCursorScreenPoint(),
   displays: () => screen.getAllDisplays().map(d => ({ workArea: d.workArea })),
   show: () => win.show(),
+  did: history.did,
   tray: items => { trayItems = items; drawTray(); },
-  popup: items => Menu.buildFromTemplate([...helper.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
+  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
 };
 ipcMain.handle('skull', (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return null;
@@ -55,21 +58,21 @@ ipcMain.handle('skull', (e, name, arg) => {
 });
 
 // The nosy half decides what to say. These are the only things it can reach.
-let journal = null;
-try { journal = require('./journal'); } catch {} // the history, once it is part of the app
 const page = code => win ? win.webContents.executeJavaScript(code) : Promise.reject(new Error('closed'));
 const forNosy = {
   folder: () => app.getPath('userData'),
   idle: () => powerMonitor.getSystemIdleTime(),
+  name: who => history.NAMES[who],
   who: () => page(`document.getElementById('who').value`),
   remark: m => helper.remark(m),
   mouth: () => page(`{const s = window.skull.st, go = () => { s.chat = performance.now() / 1000; }; go(); setTimeout(go, 900); 0}`).catch(() => {}),
-  log: entry => journal?.add('touch', entry),
+  log: entry => journal.add('touch', entry),
   changed: () => drawTray(),
 };
 
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
+  history.start();
   helper.start(() => win, drawTray);
   win = new BrowserWindow({
     width: 300, height: 396, show: false,
