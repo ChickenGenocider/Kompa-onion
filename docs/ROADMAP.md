@@ -11,7 +11,7 @@ Open the `.exe` on a real Windows PC and check that it:
 Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people can download them without an account.
 
 ## Next idea: characters that know what you are doing
-**Status: being discussed. Nothing is built.**
+**Status: "Eyes" is built for summaries, explanations and word definitions. The rest is not.**
 
 | Level | What it does | Needs AI |
 |---|---|---|
@@ -20,14 +20,15 @@ Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people c
 | 3. Eyes | When clicked, looks at the screen, then explains, jokes or offers to save details | Yes |
 | 4. Always watching | Looks by itself and speaks up | Yes, constantly |
 
-**Suggested:** levels 1 to 3, looking only when clicked. Level 4 is likely to be annoying and is the worst for privacy.
+**Next:** level 4 as a setting that starts off, with the list of apps it must never look at. It needs care: it can be annoying, and it is the worst for privacy.
 
 **Still to decide**
-- Cloud AI (smarter, paid by use, sends the picture out) or a small model on the computer (private, free, slower).
 - What the characters may joke about, and how often.
 
+**Decided:** the person can switch between Claude, Gemini, OpenRouter, other online services and models on their own computer.
+
 **Proposed ground rules**
-- It looks only when asked, and shows clearly when it is looking.
+- It looks only when asked, unless the person turns level 4 on, and shows clearly when it is looking.
 - A list of apps it must never look at.
 - Each person uses their own AI key. No key ships with the app.
 - Macs will ask for screen recording permission.

@@ -27,8 +27,14 @@ It began as a Claude artifact, which floats only for people who have the Claude 
 - A second full run lost its Mac half the same way, so the Mac job moved to Intel machines.
 - The third run passed for both.
 
+## 6. Help with the screen
+The first step from the roadmap towards a helper. The right-click menu can summarise the screen, explain it, or define a copied word, and the answer appears in a speech bubble.
+- **Choice of AI:** Claude, Gemini, OpenRouter, any other online service with an OpenAI-compatible address, or a model on the same computer through Ollama or LM Studio. Switching is one click in the menu.
+- **Problem:** "Define copied word" failed at first. **Cause:** reading the clipboard now has to be waited for in this Electron version. **Fixed.**
+
 ## Where it stands
-- App version 1.1.0.
+- App version 1.2.0.
+- The screen help was checked on Linux against a pretend AI service. It has not been tried with a real one, or on Windows or a Mac.
 - Both apps **build** without errors. Neither has been confirmed working on a real Windows PC or Mac yet.
 - Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.
 - The Claude artifact version has been seen floating on a real Windows laptop.

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Answer</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;padding:6px;background:transparent;color:#3a0b3f;font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{display:flex;flex-direction:column;max-height:100%;background:#fff6ec;border:3px solid #3a0b3f;border-radius:18px;padding:12px 14px}
+h1{margin:0 0 6px;font-size:15px;font-weight:700;color:#a3125a}
+#text{margin:0;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.busy #text{animation:wait 1.4s ease-in-out infinite alternate}
+@keyframes wait{to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.busy #text{animation:none}}
+footer{display:flex;align-items:center;gap:6px;margin-top:10px}
+#who{flex:1;min-width:0;font-size:12px;color:#6d4470;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font:600 13px system-ui,"Segoe UI",sans-serif;min-height:32px;padding:0 12px;border:2px solid #3a0b3f;border-radius:16px;background:none;color:#3a0b3f;cursor:pointer}
+button:hover{background:#ffc531}
+:focus-visible{outline:3px solid #a3125a;outline-offset:1px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main id="box"><h1 id="title"></h1><p id="text" role="status" tabindex="0"></p>
+<footer><span id="who"></span><button id="copy" type="button">Copy</button><button id="close" type="button">Close</button></footer></main>
+<script>
+const $ = i => document.getElementById(i), box = $('box');
+helper.on('say', m => {
+  box.className = m.state;
+  $('title').textContent = m.title;
+  $('text').textContent = m.text;
+  $('who').textContent = $('who').title = m.who;
+  $('copy').hidden = m.state !== 'done';
+  $('copy').textContent = 'Copy';
+  $('close').textContent = m.state === 'busy' ? 'Stop' : 'Close';
+  // measure without the window's own height in the way
+  box.style.maxHeight = 'none';
+  const h = box.offsetHeight + 12;
+  box.style.maxHeight = '';
+  $('text').scrollTop = 0;
+  helper.call('size', h);
+});
+$('copy').onclick = () => helper.call('copy', $('text').textContent).then(() => { $('copy').textContent = 'Copied'; });
+$('close').onclick = () => helper.call('close');
+addEventListener('keydown', e => { if (e.key === 'Escape') helper.call('close'); });
+</script>
+</body>
+</html>

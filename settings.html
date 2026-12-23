@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>AI settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:22px 24px;background:#fff6ec;color:#3a0b3f;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+h1{margin:0 0 16px;font-size:20px}
+label{display:block;margin:0 0 4px;font-weight:600}
+.row{margin-bottom:16px}
+.line{display:flex;gap:8px}
+input,select{width:100%;min-width:0;height:38px;padding:0 10px;font:inherit;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px}
+button{font:600 14px system-ui,"Segoe UI",sans-serif;height:38px;padding:0 14px;border:2px solid #3a0b3f;border-radius:8px;background:none;color:#3a0b3f;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffe3a0}
+button:disabled{opacity:.5;cursor:default}
+#save{background:#ffc531}
+small{display:block;margin-top:4px;font-size:13px;color:#6d4470}
+#note{min-height:44px;margin:12px 0 0}
+#note.bad{color:#a3125a;font-weight:600}
+:focus-visible{outline:3px solid #a3125a;outline-offset:1px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Which AI should I ask?</h1>
+<form id="form">
+  <div class="row"><label for="service">Service</label><select id="service"></select><small id="where"></small></div>
+  <div class="row" id="baseRow"><label for="base">Address</label><input id="base" spellcheck="false" autocomplete="off"><small id="baseHint"></small></div>
+  <div class="row" id="keyRow"><label for="key">Key</label>
+    <div class="line"><input id="key" type="password" autocomplete="off"><button id="getKey" type="button">Get a key</button></div>
+    <small>Stored encrypted on this computer.</small></div>
+  <div class="row"><label for="model">Model</label>
+    <div class="line"><input id="model" list="models" spellcheck="false" autocomplete="off"><button id="find" type="button">Find models</button></div>
+    <datalist id="models"></datalist><small>It must be able to read pictures. You can also type a name.</small></div>
+  <button id="save">Save and use</button>
+  <p id="note" role="status"></p>
+</form>
+<script>
+const $ = i => document.getElementById(i);
+let all = [];
+const note = (t, bad) => { $('note').textContent = t; $('note').className = bad ? 'bad' : ''; };
+const now = () => all.find(s => s.id === $('service').value);
+const draw = () => {
+  const s = now();
+  $('where').textContent = s.local ? 'Pictures of your screen stay on this computer.' : 'When you ask about your screen, one picture of it is sent to this service.';
+  $('baseRow').hidden = !s.ownBase;
+  $('base').value = s.base;
+  $('baseHint').textContent = s.local ? 'Ollama uses http://localhost:11434/v1. LM Studio uses http://localhost:1234/v1.' : 'The service’s “OpenAI compatible” address. It usually ends in /v1.';
+  $('keyRow').hidden = s.local;
+  $('getKey').hidden = !s.hasKeyPage;
+  $('key').value = '';
+  $('key').placeholder = s.hasKey ? 'Saved. Paste a new one to replace it' : 'Paste your key';
+  $('model').value = s.model;
+  $('models').replaceChildren();
+  note('');
+};
+const load = async pick => {
+  const g = await helper.call('get');
+  all = g.services;
+  $('service').replaceChildren(...all.map(s => new Option(s.label, s.id)));
+  $('service').value = pick || g.service;
+  draw();
+};
+const form = () => ({ service: $('service').value, base: $('base').value, key: $('key').value, model: $('model').value });
+const busy = async (text, f) => {
+  const b = document.querySelectorAll('button,select');
+  b.forEach(x => { x.disabled = true; });
+  note(text);
+  try { note(await f()); } catch (e) { note(e.message, true); }
+  b.forEach(x => { x.disabled = false; });
+};
+$('service').onchange = draw;
+$('getKey').onclick = () => helper.call('keyPage', $('service').value);
+$('find').onclick = () => busy('Asking for the list…', async () => {
+  const ids = await helper.call('models', form());
+  $('models').replaceChildren(...ids.map(i => new Option(i, i)));
+  return ids.length ? `Found ${ids.length}. Type part of a name to filter, or clear the box to see them all.` : 'It has no models yet.';
+});
+$('form').onsubmit = e => {
+  e.preventDefault();
+  busy('Saving…', async () => {
+    await helper.call('save', form());
+    await load();
+    return 'Saved. Right-click the character and pick “Summarise my screen” to try it.';
+  });
+};
+helper.on('pick', load);
+load();
+</script>
+</body>
+</html>
