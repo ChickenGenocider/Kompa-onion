@@ -16,6 +16,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `helper.js` | Main-process half of the screen help: the menu entries, the screenshot, the settings and keys, the two windows below |
 | `helper-preload.js` | The bridge for those two windows |
 | `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
+| `nosy.js` | The nosy half: which app is in front and for how long, when to speak, and its menu. The dials are at the top |
+| `jokes.js` | Everything it says, per character and kind of app, and which app is which kind |
 | `.github/workflows/build.yml` | Builds the `.exe` and `.dmg` on GitHub |
 | `build-windows.bat` | Builds the `.exe` on a Windows PC |
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
@@ -37,8 +39,9 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 1. Write its shape functions near the others and add an entry to `AV`.
 2. Add its voice to `SOUND`, with all five sounds.
 3. Add its paint to `others()` in the shader with a new `who` number.
-4. Add an `<option>` to `#who`. The right-click menu reads its list from there.
-5. Run `tools/preview.py` and look at the result.
+4. Add its jokes to `LINES` in `jokes.js`, for every occasion. `npm test` checks that none is missing.
+5. Add an `<option>` to `#who`. The right-click menu reads its list from there.
+6. Run `tools/preview.py` and look at the result.
 
 ## How the screen help works
 - It exists only in the packaged app, not in the browser or Claude artifact versions. `skull.html` knows nothing about it.
@@ -55,6 +58,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - **Do not place an opaque bar over the canvas.** In testing, Chrome dropped a strip of the picture.
 - **Do not take surface bumps from `dFdx`/`dFdy`.** They came out blocky. Calculate them from the shape instead.
 - **Keep different material numbers in separate meshes.** Blending between two numbers passes through the ones in between.
+- **The nosy half knows app names only.** Never read window titles, never write app names to a log, and never pass them to the AI.
 - **Use original characters only.** No film, game or brand characters.
 - **Browsers block sound until the first click.** The packaged app is allowed to skip that, which is why it calls `wake()`.
 

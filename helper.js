@@ -106,6 +106,7 @@ const start = async id => {
     await show('busy', job.look ? 'I took one picture of this screen. Reading it now…' : 'Looking it up…');
     await show('done', await ask(c, { system: SYSTEM, text, image }, me.signal));
   } catch (e) { if (!me.signal.aborted) await show('error', e.message); }
+  finally { if (running === me) running = null; }
 };
 
 /* ---------- windows ---------- */
@@ -115,8 +116,9 @@ const lock = w => {
   w.webContents.on('will-navigate', e => e.preventDefault());
 };
 const BUBBLE = 340;
-let page = null;
+let page = null, chatter = null, fading = 0;
 const say = async m => {
+  if (m.state !== 'remark') { clearTimeout(fading); chatter = null; bubble?.setContentProtection(false); }
   if (!bubble) {
     bubble = new BrowserWindow({ width: BUBBLE, height: 120, show: false, frame: false, backgroundColor: '#fff6ec', resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: web }); // not see-through: Windows can fail to draw a see-through window after hiding it
     bubble.setAlwaysOnTop(true, 'floating');
@@ -127,6 +129,25 @@ const say = async m => {
   }
   await page;
   bubble?.webContents.send('say', m);
+};
+// A remark from the character itself. An answer from the AI always comes first, so this says no while one is showing.
+const remark = async m => {
+  if (running || bubble?.isVisible() || !companion()?.isVisible()) return false;
+  chatter = m;
+  const words = { state: 'remark', title: m.title, text: m.text, who: m.who, ask: !!m.stay, actions: m.actions.map(a => a.label) };
+  await say(words);
+  if (chatter !== m) return false; // an answer came in while the bubble was loading
+  bubble.setContentProtection(true); // others in a call do not see it when the screen is shared
+  clearTimeout(fading);
+  const fade = () => {
+    if (chatter !== m || !bubble) return;
+    const p = screen.getCursorScreenPoint(), b = bubble.getBounds();
+    if (p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height) { fading = setTimeout(fade, 3000); return; } // still reading
+    chatter = null;
+    bubble.hide();
+  };
+  if (!m.stay) fading = setTimeout(fade, 5000 + m.text.length * 70);
+  return true;
 };
 // Beside the character, on whichever side has room.
 const fit = height => {
@@ -151,7 +172,8 @@ const openSettings = () => {
 const forBubble = {
   size: h => { if (Number.isFinite(h)) try { fit(h); note('bubble shown'); } catch (e) { fail('Answer', e); } },
   copy: t => clipboard.writeText(String(t)),
-  close: () => { running?.abort(); bubble.hide(); },
+  close: () => { const m = chatter; chatter = null; running?.abort(); bubble.hide(); m?.closed?.(); },
+  act: i => { const a = chatter?.actions[i]; if (!a) return; chatter = null; bubble.hide(); a.run(); },
 };
 const forSettings = {
   get: () => ({
@@ -180,6 +202,7 @@ const use = async id => {
 };
 
 module.exports = {
+  remark,
   start: (getCompanion, onChange) => { companion = getCompanion; changed = onChange; },
   menu: () => [
     ...Object.entries(JOBS).map(([id, j]) => ({ label: j.label, click: () => run(id) })),

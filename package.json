@@ -1,7 +1,7 @@
 {
   "name": "skull-clock",
   "productName": "Skull Clock",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "A sugar skull, robot, pig or alien that tells the time and screams on the hour",
   "author": "ChickenGenocider",
   "private": true,
@@ -9,12 +9,13 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tools/test_ai.js",
+    "test": "node --test tools/test_ai.js tools/test_nosy.js",
     "win": "electron-builder --win --publish never",
     "mac": "electron-builder --mac --publish never"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0"
+    "@anthropic-ai/sdk": "^1.25.0",
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "electron": "^45.0.0",
@@ -22,12 +23,13 @@
   },
   "build": {
     "appId": "com.kompaonion.skullclock",
-    "files": ["main.js", "preload.js", "skull.html", "ai.js", "helper.js", "helper-preload.js", "bubble.html", "settings.html", "build/icon.png"],
+    "files": ["main.js", "preload.js", "skull.html", "ai.js", "helper.js", "helper-preload.js", "bubble.html", "settings.html", "nosy.js", "jokes.js", "build/icon.png"],
     "artifactName": "Skull-Clock-${os}-${arch}.${ext}",
     "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
     "mac": {
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "icon": "build/icon.png",
+      "files": ["main.js", "!node_modules/koffi/**/*", "!node_modules/@koromix/**/*"],
       "identity": "-",
       "hardenedRuntime": false,
       "extendInfo": { "LSUIElement": true }

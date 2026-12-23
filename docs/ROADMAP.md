@@ -11,7 +11,7 @@ Open the `.exe` on a real Windows PC and check that it:
 Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people can download them without an account.
 
 ## Next idea: characters that know what you are doing
-**Status: "Eyes" is built for summaries, explanations and word definitions. The rest is not.**
+**Status: "Nosy" is built. "Eyes" is built for summaries, explanations and word definitions. The rest is not.**
 
 | Level | What it does | Needs AI |
 |---|---|---|
@@ -22,10 +22,10 @@ Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people c
 
 **Next:** level 4 as a setting that starts off, with the list of apps it must never look at. It needs care: it can be annoying, and it is the worst for privacy.
 
-**Still to decide**
-- What the characters may joke about, and how often.
-
-**Decided:** the person can switch between Claude, Gemini, OpenRouter, other online services and models on their own computer.
+**Decided**
+- Jokes are about the app, the time spent and the hour. Never the person's looks, health, money, work or the people around them. About every 20 minutes by default, or hourly, or every 5 minutes.
+- It asks before it starts being nosy, and only ever sees app names.
+- The person can switch between Claude, Gemini, OpenRouter, other online services and models on their own computer.
 
 **Proposed ground rules**
 - It looks only when asked, unless the person turns level 4 on, and shows clearly when it is looking.

@@ -2,6 +2,7 @@
 // Run: npx electron tools/smoke.js [folder for pictures]
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
 const { app, BrowserWindow, desktopCapturer, Menu, screen } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 
 const out = path.resolve(process.argv.at(-1).endsWith('smoke.js') ? os.tmpdir() : process.argv.at(-1));
@@ -47,6 +48,40 @@ const setUp = async fields => {
   log('saved:', await until('saving', () => js(s, `!document.getElementById('save').disabled && document.getElementById('note').textContent`)));
 };
 
+// Says yes to the nosy question, opens a program, and checks that it is noticed and joked about.
+const nosy = async () => {
+  const item = label => menu.find(i => i.label === 'Nosy').submenu.find(i => i.label?.startsWith(label));
+  if (!menu.some(i => i.label === 'Nosy')) return log('nosy: not available on this system');
+  win('Answer').hide();
+  const remark = what => until(what, async () => {
+    const b = win('Answer');
+    return b?.isVisible() && await js(b, `document.getElementById('box').className === 'remark' && document.getElementById('title').textContent + ': ' + document.getElementById('text').textContent`);
+  }, 60000);
+  const keep = async name => fs.writeFileSync(path.join(out, name + '.png'), (await win('Answer').webContents.capturePage()).toPNG());
+  log('nosy question:', await remark('the nosy question'));
+  await wait(500);
+  await keep('nosy-question');
+  await js(win('Answer'), `document.querySelector('#acts button').click()`);
+  await until('the thank you', async () => (await remark('a thank you')).includes('Excellent'));
+  const other = process.platform === 'win32' ? spawn('notepad.exe') : process.platform === 'darwin' ? spawn('open', ['-a', 'TextEdit']) : null;
+  const seen = await until('noticing the open program', () => item('Never notice ')?.label, 30000).catch(e => { if (process.platform !== 'linux') throw e; });
+  log('nosy menu offers:', seen);
+  win('Answer').hide();
+  item('What am I up to?').click();
+  log('nosy remark:', await remark('a remark'));
+  await wait(500);
+  await keep('nosy-remark');
+  log(`nosy remark in a shared screen: ${Math.round(await shot('nosy-shared') * 100)}% visible`);
+  if (seen) {
+    item('Never notice ').click();
+    win('Answer').hide();
+    item('What am I up to?').click();
+    log('nosy, once told to ignore it:', await remark('a remark'));
+  }
+  win('Answer').hide();
+  other?.kill();
+};
+
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
   const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: 'It works.' } }] }))));
@@ -68,6 +103,7 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('again, with the other windows closed:', await answer('done'));
   await painted('again');
+  await nosy();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
   pick('Summarise my screen');
   log('picture stuck, at first:', await answer('busy'));
