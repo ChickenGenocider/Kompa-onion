@@ -1,0 +1,23 @@
+name: Build apps
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, script: win, file: "dist/*.exe" }
+          - { os: macos-latest, script: mac, file: "dist/*.dmg" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skull-clock-${{ matrix.script }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error

@@ -1,1 +1,23 @@
 # Kompa-onion
+
+A floating sugar skull, robot, pig or alien that tells the time and screams. No Claude needed.
+
+## Build the Windows app on a Windows PC
+1. Install Node.js LTS from nodejs.org.
+2. Double-click `build-windows.bat`.
+3. Share the `.exe` from the `dist` folder. It runs without installing.
+
+## Build Windows and Mac together, without a Mac
+1. Open the Actions tab, choose "Build apps", then "Run workflow".
+2. When it finishes, download the `.exe` and `.dmg` from the bottom of the run's page.
+
+On a Mac you can also run `npm install` and then `npm run mac`.
+
+## What people see the first time
+The app is not signed with a paid certificate, so both systems warn about it.
+- Windows: "More info", then "Run anyway".
+- Mac: open it once, then System Settings > Privacy & Security > "Open Anyway".
+
+## Using it
+Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
+The tray or menu bar icon has "Start with this computer" and "Quit".
