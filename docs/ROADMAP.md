@@ -34,5 +34,6 @@ Then try the `.dmg` on a Mac, and put both on a GitHub Releases page so people c
 - Macs will ask for screen recording permission.
 
 ## Smaller ideas
+- More buttons under an answer: add to calendar, or a reminder.
 - Bring the chrysalis or the realistic skull back as characters.
 - Sign the apps, so the first-run warnings go away. This usually costs money.

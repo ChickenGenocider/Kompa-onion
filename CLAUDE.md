@@ -14,6 +14,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `preload.js` | The bridge. Imitates the desktop part of Claude's artifact API, so the same page runs in both places |
 | `ai.js` | Sends a question, with or without a picture, to the chosen AI service. No window code, so `npm test` can check it alone |
 | `helper.js` | Main-process half of the screen help: the menu entries, the screenshot, the settings and keys, the two windows below |
+| `actions.js` | The buttons under an answer: what the AI may suggest, reading its suggestions, and checking addresses. No window code, so `npm test` can check it |
+| `sheet.js` | Turns a table into an `.xlsx` file, or into text to paste in Google Sheets |
 | `helper-preload.js` | The bridge for those two windows |
 | `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
 | `nosy.js` | The nosy half: which app is in front and for how long, when to speak, and its menu. The dials are at the top |
@@ -25,6 +27,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
 | `tools/preview.py` | Renders each character to an image for checking |
 | `tools/test_ai.js` | `npm test`: checks what is sent to each AI service |
+| `tools/test_actions.js` | `npm test`: checks the buttons under an answer |
 | `tools/smoke.js` | Runs the real app through setup and a summary. The Windows build runs it on the packaged app |
 | `archive/` | Earlier designs, kept for reference. Not part of the app |
 
@@ -57,6 +60,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - Claude goes through Anthropic's own library. Every other service uses the shared "chat completions" format, so a new one is usually one line in `SERVICES`.
 - It takes one picture, only when the person picks a menu entry, of the screen the character is on. Nothing is saved to disk.
 - Settings live in `ai.json` in the app's data folder. Keys are encrypted by the operating system and are never sent back to a page.
+- **Buttons under an answer:** the summary and explanation also ask the AI for next steps, as plain lines after the word NEXT. `read()` in `actions.js` splits them off. Anything it cannot read is dropped and the answer stays. To add a kind of button: a line in `ASK`, an entry in `READ` and in `face()`, and what it does in `WAYS` in `helper.js`.
+- **Never trust a suggestion.** It comes from a picture of whatever was on the screen. Nothing opens without a click, links and emails are shown in full first, only `http` and `https` links open, and an email is only ever a draft.
 - `helper-log.txt` in the same folder lists the steps of the last request, for finding out what went wrong. It never holds what was on the screen or the answer.
 - A new file must also be added to `build.files` in `package.json`, or the packaged app will not contain it.
 
