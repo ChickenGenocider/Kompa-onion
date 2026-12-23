@@ -15,6 +15,7 @@ ipcRenderer.on('pick', (_e, id) => { const f = picks.tray.get(id) || picks.popup
 const menu = (kind, items) => { picks[kind].clear(); return call(kind, plain(items, picks[kind])); };
 
 const desktop = {
+  did: d => call('did', { what: d.what, who: d.who }), // ours, not Claude's: writes a poke or a scream in the history
   app: { dock: { setIcon: async () => ({ written: false }) } },
   permissions: { state: async () => 'granted', request: async () => ({ overlay: 'granted', 'menu-bar': 'granted' }), manage: async () => {} },
   window: {

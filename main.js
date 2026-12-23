@@ -2,6 +2,7 @@
 const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, screen } = require('electron');
 const path = require('path');
 const helper = require('./helper');
+const history = require('./history');
 
 let win = null, tray = null, trayItems = [];
 const mac = process.platform === 'darwin';
@@ -31,7 +32,7 @@ const drawTray = () => {
     click: item => { app.setLoginItemSettings({ ...login, openAtLogin: item.checked }); drawTray(); },
   });
   own.push({ label: 'Quit', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
+  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
 };
 
 const calls = {
@@ -45,8 +46,9 @@ const calls = {
   cursor: () => screen.getCursorScreenPoint(),
   displays: () => screen.getAllDisplays().map(d => ({ workArea: d.workArea })),
   show: () => win.show(),
+  did: history.did,
   tray: items => { trayItems = items; drawTray(); },
-  popup: items => Menu.buildFromTemplate([...helper.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
+  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
 };
 ipcMain.handle('skull', (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return null;
@@ -55,6 +57,7 @@ ipcMain.handle('skull', (e, name, arg) => {
 
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
+  history.start();
   helper.start(() => win, drawTray);
   win = new BrowserWindow({
     width: 300, height: 396, show: false,

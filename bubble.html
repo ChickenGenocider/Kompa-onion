@@ -27,7 +27,12 @@ button:hover{background:#ffc531}
 <footer><span id="who"></span><button id="copy" type="button">Copy</button><button id="close" type="button">Close</button></footer></main>
 <script>
 const $ = i => document.getElementById(i), box = $('box');
+let state = '', brief;
+const close = () => helper.call(state === 'busy' ? 'stop' : 'hide');
 helper.on('say', m => {
+  state = m.state;
+  clearTimeout(brief);
+  if (state === 'note') brief = setTimeout(close, 4000); // a short word that goes away by itself
   box.className = m.state;
   $('title').textContent = m.title;
   $('text').textContent = m.text;
@@ -43,8 +48,8 @@ helper.on('say', m => {
   helper.call('size', h);
 });
 $('copy').onclick = () => helper.call('copy', $('text').textContent).then(() => { $('copy').textContent = 'Copied'; });
-$('close').onclick = () => helper.call('close');
-addEventListener('keydown', e => { if (e.key === 'Escape') helper.call('close'); });
+$('close').onclick = close;
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 </script>
 </body>
 </html>
