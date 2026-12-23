@@ -52,12 +52,13 @@ After a summary or explanation, the bubble can offer to open a link, start an em
 - **A real Excel file instead of a .csv,** so that text from the screen can never run as a formula, and phone numbers stay whole.
 
 ## Where it stands
-- App version 1.5.0.
+- App version 1.5.0, all on `main`.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
-- Both apps **build** without errors. Neither has been confirmed working on a real Windows PC or Mac yet.
-- Checked in a simulated desktop only: floating, menus, resizing, dragging and sound starting.
+- The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. The parts added since have not been tried there by a person.
+- The Mac app has built without errors before, but has never been opened on a real Mac.
+- Checked in a simulated desktop only: resizing, dragging and sound starting.
 - The Claude artifact version has been seen floating on a real Windows laptop.
 - The apps are not signed, so Windows and Mac show a warning the first time.
