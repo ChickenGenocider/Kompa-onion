@@ -2,48 +2,174 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>AI settings</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file:">
+<title>Settings</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:22px 24px;background:#fff6ec;color:#3a0b3f;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+html,body{height:100%}
+body{margin:0;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/176px minmax(0,1fr);background:#fff6ec;color:#3a0b3f;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+nav{padding:16px 10px;border-right:2px solid #ecd5df;display:flex;flex-direction:column;gap:4px;overflow:auto}
+nav button{border:0;text-align:left;font-weight:600;font-size:15px;height:40px}
+nav button[aria-selected=true]{background:#ffc531}
+main{overflow:auto;padding:20px 24px 28px}
 h1{margin:0 0 16px;font-size:20px}
-label{display:block;margin:0 0 4px;font-weight:600}
-.row{margin-bottom:16px}
-.line{display:flex;gap:8px}
-input,select{width:100%;min-width:0;height:38px;padding:0 10px;font:inherit;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px}
+h2{margin:22px 0 8px;font-size:15px}
+label,.name{display:block;margin:0 0 4px;font-weight:600}
+.row{margin-bottom:18px}
+.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.line input:not([type=range]):not([type=radio]){flex:1}
+input:not([type=range]):not([type=radio]):not([type=checkbox]),select{width:100%;min-width:0;height:38px;padding:0 10px;font:inherit;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px}
+select{max-width:340px}
 button{font:600 14px system-ui,"Segoe UI",sans-serif;height:38px;padding:0 14px;border:2px solid #3a0b3f;border-radius:8px;background:none;color:#3a0b3f;cursor:pointer;white-space:nowrap}
 button:hover{background:#ffe3a0}
 button:disabled{opacity:.5;cursor:default}
 #save{background:#ffc531}
 small{display:block;margin-top:4px;font-size:13px;color:#6d4470}
-#note{min-height:44px;margin:12px 0 0}
-#note.bad{color:#a3125a;font-weight:600}
-:focus-visible{outline:3px solid #a3125a;outline-offset:1px}
+input[type=range]{flex:1;max-width:340px;height:30px;accent-color:#a3125a}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#a3125a}
+.tick{display:flex;gap:10px;align-items:center;cursor:pointer}
+.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;max-width:520px}
+.faces label,.pills label{position:relative;margin:0;cursor:pointer}
+.faces input,.pills input{position:absolute;opacity:0;width:1px;height:1px}
+.faces span{display:block;padding:8px 4px;text-align:center;background:#fff;border:2px solid #d9c2d3;border-radius:12px}
+.faces img{display:block;width:88px;height:88px;margin:0 auto 4px}
+.faces input:checked+span{border-color:#a3125a;box-shadow:0 0 0 2px #a3125a}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{display:block;padding:6px 14px;background:#fff;border:2px solid #8d6a90;border-radius:8px;font-weight:600;font-size:14px}
+.pills input:checked+span{background:#ffc531;border-color:#3a0b3f}
+.faces label:hover span,.pills input:not(:checked)+span:hover{background:#ffe3a0}
+ul{list-style:none;margin:0 0 12px;padding:0}
+li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ecd5df;overflow-wrap:anywhere}
+li button{height:32px}
+#note,#bad{min-height:22px;margin:12px 0 0}
+#note.bad,#bad{color:#a3125a;font-weight:600}
+:focus-visible,.faces input:focus-visible+span,.pills input:focus-visible+span{outline:3px solid #a3125a;outline-offset:2px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h1>Which AI should I ask?</h1>
-<form id="form">
-  <div class="row"><label for="service">Service</label><select id="service"></select><small id="where"></small></div>
-  <div class="row" id="baseRow"><label for="base">Address</label><input id="base" spellcheck="false" autocomplete="off"><small id="baseHint"></small></div>
-  <div class="row" id="keyRow"><label for="key">Key</label>
-    <div class="line"><input id="key" type="password" autocomplete="off"><button id="getKey" type="button">Get a key</button></div>
-    <small>Stored encrypted on this computer.</small></div>
-  <div class="row"><label for="model">Model</label>
-    <div class="line"><input id="model" list="models" spellcheck="false" autocomplete="off"><button id="find" type="button">Find models</button></div>
-    <datalist id="models"></datalist><small>It must be able to read pictures. You can also type a name.</small></div>
-  <button id="save">Save and use</button>
-  <p id="note" role="status"></p>
-</form>
+<nav role="tablist" aria-orientation="vertical" aria-label="Settings"></nav>
+<main>
+  <section id="character" data-name="Character">
+    <h1>Who lives on your screen?</h1>
+    <div class="row faces" id="who" role="radiogroup" aria-label="Character"></div>
+    <div class="row"><label for="size">Size</label><div class="line"><input id="size" type="range" min="140" max="640" step="10"><button id="corner" type="button">Back to the corner</button></div></div>
+    <div class="row"><div class="name">Clock</div><div class="pills" id="h24" role="radiogroup" aria-label="Clock"></div></div>
+    <div class="row"><div class="name">Numbers in the eyes</div><div class="pills" id="digit" role="radiogroup" aria-label="Numbers in the eyes"></div><small>Plain numbers use a normal font from this computer. They are the easiest to read, above all at a small size. Automatic uses them in light mode.</small></div>
+    <div class="row"><div class="name">Picture</div><div class="pills" id="smooth" role="radiogroup" aria-label="Picture"></div><small id="smoothHint"></small></div>
+  </section>
+  <section id="screams" data-name="Screams">
+    <h1>How loud, and how often?</h1>
+    <div class="row"><label for="every">Scream</label><select id="every"></select></div>
+    <div class="row"><label for="vol">Volume</label><div class="line"><input id="vol" type="range" min="0" max="100" step="5"><span id="volNow"></span></div><small>This is for every sound, reminders too.</small></div>
+    <button id="scream" type="button">Scream now</button>
+  </section>
+  <section id="ai" data-name="AI">
+    <h1>Which AI should I ask?</h1>
+    <form id="form">
+      <div class="row"><label for="service">Service</label><select id="service"></select><small id="where"></small></div>
+      <div class="row" id="baseRow"><label for="base">Address</label><input id="base" spellcheck="false" autocomplete="off"><small id="baseHint"></small></div>
+      <div class="row" id="keyRow"><label for="key">Key</label>
+        <div class="line"><input id="key" type="password" autocomplete="off"><button id="getKey" type="button">Get a key</button></div>
+        <small>Stored encrypted on this computer.</small></div>
+      <div class="row"><label for="model">Model</label>
+        <div class="line"><input id="model" list="models" spellcheck="false" autocomplete="off"><button id="find" type="button">Find models</button></div>
+        <datalist id="models"></datalist><small>It must be able to read pictures. You can also type a name.</small></div>
+      <button id="save">Save and use</button>
+      <p id="note" role="status"></p>
+    </form>
+  </section>
+  <section id="nosy" data-name="Nosy">
+    <h1>May I be nosy?</h1>
+    <div class="row"><label class="tick"><input id="nosyOn" type="checkbox"> Joke about what I am doing</label><small>I see the name of the app you are in and for how long. No window titles, web addresses or pictures, and nothing leaves this computer.</small></div>
+    <div class="row"><label for="level">How often</label><select id="level"></select></div>
+    <div class="row"><h2>Apps I never notice</h2><ul id="ignored"></ul><button id="ignore" type="button"></button><small>Password managers are never noticed.</small></div>
+  </section>
+  <section id="reminders" data-name="Reminders">
+    <h1>Reminders</h1>
+    <ul id="list"></ul>
+    <div class="name">Add one</div>
+    <div class="line" id="times"></div>
+    <small>The character will ask you what it is for.</small>
+  </section>
+  <section id="general" data-name="General">
+    <h1>General</h1>
+    <div class="row" id="loginRow"><label class="tick"><input id="login" type="checkbox"> Start with this computer</label></div>
+    <div class="row"><label for="keep">Keep history for</label><select id="keep"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">a year</option><option value="0">no time (off)</option></select><small>Things you saved stay until you delete them.</small></div>
+    <div class="row"><button id="history" type="button">Saved and history…</button></div>
+    <small id="version"></small>
+  </section>
+  <p id="bad" role="alert"></p>
+</main>
 <script>
 const $ = i => document.getElementById(i);
+const sections = [...document.querySelectorAll('section')], nav = document.querySelector('nav');
+let bad = 0;
+// Shows what went wrong for a while, whichever section it was in.
+const call = async (name, arg) => {
+  try { return await app.call(name, arg); } catch (e) { $('bad').textContent = e.message; clearTimeout(bad); bad = setTimeout(() => { $('bad').textContent = ''; }, 8000); throw e; }
+};
+const quiet = f => (...a) => { Promise.resolve(f(...a)).catch(() => {}); }; // call() has already told them
+const el = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
+// Leaves a control alone while the person is using it.
+const put = (e, v) => { if (e !== document.activeElement || e.type === 'checkbox' || e.tagName === 'SELECT') e.type === 'checkbox' ? e.checked = v : e.value = v; };
+
+/* ---------- the sections ---------- */
+for (const s of sections) {
+  s.setAttribute('role', 'tabpanel');
+  nav.append(el('button', { type: 'button', textContent: s.dataset.name, id: `tab-${s.id}`, onclick: () => go(s.id) }));
+  $(`tab-${s.id}`).setAttribute('role', 'tab');
+  $(`tab-${s.id}`).setAttribute('aria-controls', s.id);
+  s.setAttribute('aria-labelledby', `tab-${s.id}`);
+}
+const go = id => {
+  if (!sections.some(s => s.id === id)) id = sections[0].id;
+  for (const s of sections) { s.hidden = s.id !== id; const t = $(`tab-${s.id}`); t.setAttribute('aria-selected', String(!s.hidden)); t.tabIndex = s.hidden ? -1 : 0; }
+  document.querySelector('main').scrollTop = 0;
+};
+nav.onkeydown = e => {
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!by) return;
+  e.preventDefault();
+  const i = sections.findIndex(s => !s.hidden), s = sections[(i + by + sections.length) % sections.length];
+  go(s.id);
+  $(`tab-${s.id}`).focus();
+};
+
+/* ---------- character and screams ---------- */
+const set = (name, value) => call('setLook', { name, value });
+const pick = (box, name, options, now, face) => { // a row of choices where one is on
+  if (box.children.length !== options.length) box.replaceChildren(...options.map(([value, label]) => el('label', {},
+    el('input', { type: 'radio', name, value, onchange: quiet(() => set(name, name === 'h24' ? value === '24' : value)) }),
+    el('span', {}, ...(face ? [el('img', { src: `faces/${value}.png`, alt: '' })] : []), label))));
+  for (const i of box.querySelectorAll('input')) i.checked = i.value === String(now);
+};
+const look = async () => {
+  const p = await call('look');
+  pick($('who'), 'who', p.characters, p.who, true);
+  pick($('h24'), 'h24', [['12', '12-hour'], ['24', '24-hour']], p.h24 ? '24' : '12');
+  pick($('digit'), 'digit', [['auto', 'Automatic'], ['paint', 'Dripping paint'], ['plain', 'Plain and sharp']], p.digit);
+  pick($('smooth'), 'smooth', [['auto', 'Automatic'], ['best', 'Best looking'], ['light', 'Light']], p.smooth);
+  $('smoothHint').textContent = p.smooth === 'light' ? 'Light is on: simpler shapes and fewer pictures a second, for slow computers.'
+    : p.smooth === 'best' ? 'Always the full picture, even if this computer struggles with it.'
+    : p.weak ? 'This computer draws without a graphics card, so light mode is on.' : p.light ? 'This computer was struggling, so light mode is on for now.' : 'Everything is on, and it gets lighter by itself if this computer struggles.';
+  put($('size'), p.size);
+  if (!$('every').options.length) $('every').append(...p.times.map(([v, l]) => new Option(l, v)));
+  put($('every'), p.every);
+  put($('vol'), p.vol);
+  $('volNow').textContent = +p.vol ? `${p.vol}%` : 'Muted';
+};
+$('size').oninput = quiet(() => set('size', +$('size').value));
+$('corner').onclick = quiet(() => set('corner'));
+$('every').onchange = quiet(() => set('every', $('every').value));
+$('vol').oninput = quiet(() => { $('volNow').textContent = +$('vol').value ? `${$('vol').value}%` : 'Muted'; return set('vol', +$('vol').value); });
+$('scream').onclick = quiet(() => set('scream'));
+
+/* ---------- AI: the only part with a Save button ---------- */
 let all = [];
-const note = (t, bad) => { $('note').textContent = t; $('note').className = bad ? 'bad' : ''; };
-const now = () => all.find(s => s.id === $('service').value);
-const draw = () => {
-  const s = now();
+const note = (t, wrong) => { $('note').textContent = t; $('note').className = wrong ? 'bad' : ''; };
+const drawAi = () => {
+  const s = all.find(x => x.id === $('service').value);
   $('where').textContent = s.local ? 'Pictures of your screen stay on this computer.' : 'When you ask about your screen, one picture of it is sent to this service.';
   $('baseRow').hidden = !s.ownBase;
   $('base').value = s.base;
@@ -56,38 +182,75 @@ const draw = () => {
   $('models').replaceChildren();
   note('');
 };
-const load = async pick => {
-  const g = await helper.call('get');
+const ai = async () => {
+  const g = await call('ai');
   all = g.services;
-  $('service').replaceChildren(...all.map(s => new Option(s.label, s.id)));
-  $('service').value = pick || g.service;
-  draw();
+  $('service').replaceChildren(...all.map(s => new Option(s.id === g.service && s.model && (s.hasKey || !s.needsKey) ? `${s.label} (in use)` : s.label, s.id)));
+  $('service').value = g.service;
+  drawAi();
 };
 const form = () => ({ service: $('service').value, base: $('base').value, key: $('key').value, model: $('model').value });
 const busy = async (text, f) => {
-  const b = document.querySelectorAll('button,select');
+  const b = $('form').querySelectorAll('button,select');
   b.forEach(x => { x.disabled = true; });
   note(text);
   try { note(await f()); } catch (e) { note(e.message, true); }
   b.forEach(x => { x.disabled = false; });
 };
-$('service').onchange = draw;
-$('getKey').onclick = () => helper.call('keyPage', $('service').value);
+$('service').onchange = drawAi;
+$('getKey').onclick = quiet(() => call('keyPage', $('service').value));
 $('find').onclick = () => busy('Asking for the list…', async () => {
-  const ids = await helper.call('models', form());
+  const ids = await app.call('models', form());
   $('models').replaceChildren(...ids.map(i => new Option(i, i)));
   return ids.length ? `Found ${ids.length}. Type part of a name to filter, or clear the box to see them all.` : 'It has no models yet.';
 });
 $('form').onsubmit = e => {
   e.preventDefault();
   busy('Saving…', async () => {
-    await helper.call('save', form());
-    await load();
+    await app.call('saveAi', form());
+    await ai();
     return 'Saved. Right-click the character and pick “Summarise my screen” to try it.';
   });
 };
-helper.on('pick', load);
-load();
+
+/* ---------- nosy, reminders, general ---------- */
+const nosy = async () => {
+  const n = await call('nosy');
+  $('tab-nosy').hidden = !n;
+  if (!n) return;
+  put($('nosyOn'), n.on);
+  if (!$('level').options.length) $('level').append(...n.levels.map(([v, l]) => new Option(l, v)));
+  put($('level'), n.level);
+  $('level').disabled = !n.on;
+  $('ignored').replaceChildren(...n.ignore.map(a => el('li', {}, a.name, el('button', { type: 'button', textContent: 'Notice again', onclick: quiet(() => call('setNosy', { notice: a.id })) }))));
+  $('ignore').hidden = !n.on || !n.last;
+  if (n.last) { $('ignore').textContent = `Never notice ${n.last.name}`; $('ignore').onclick = quiet(() => call('setNosy', { ignore: n.last.id })); }
+};
+$('nosyOn').onchange = quiet(() => call('setNosy', { on: $('nosyOn').checked }));
+$('level').onchange = quiet(() => call('setNosy', { level: $('level').value }));
+
+const reminders = async () => {
+  const r = await call('reminders');
+  $('list').replaceChildren(...(r.all.length ? r.all.map(x => el('li', {}, x.text, el('button', { type: 'button', textContent: 'Cancel', ariaLabel: `Cancel ${x.text}`, onclick: quiet(() => call('cancel', x.id)) }))) : [el('li', { textContent: 'None yet.' })]));
+  if (!$('times').children.length) $('times').append(...[...r.times.map(t => [t, `In ${t} minutes`]), [null, 'At a time…']].map(([mins, label]) => el('button', { type: 'button', textContent: label, onclick: quiet(() => call('remind', mins)) })));
+};
+const general = async () => {
+  const g = await call('general');
+  $('loginRow').hidden = g.login === null;
+  put($('login'), !!g.login);
+  $('keep').value = g.keep;
+  $('version').textContent = `Version ${g.version}`;
+};
+$('login').onchange = quiet(() => call('setLogin', $('login').checked));
+$('keep').onchange = quiet(async () => { $('keep').value = await call('setKeep', +$('keep').value); });
+$('history').onclick = quiet(() => call('history'));
+
+const refresh = () => [look, nosy, reminders, general].forEach(f => quiet(f)());
+app.onChange(refresh);
+app.onOpen(section => { if (section) go(section); refresh(); });
+go(location.hash.slice(1));
+refresh();
+quiet(ai)();
 </script>
 </body>
 </html>

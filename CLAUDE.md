@@ -13,33 +13,41 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `main.js` | Electron main process: the floating window, the tray icon, and the short list of things the page may ask for |
 | `preload.js` | The bridge. Imitates the desktop part of Claude's artifact API, so the same page runs in both places |
 | `ai.js` | Sends a question, with or without a picture, to the chosen AI service. No window code, so `npm test` can check it alone |
-| `helper.js` | Main-process half of the screen help: the menu entries, the screenshot, the settings and keys, the two windows below |
+| `helper.js` | Main-process half of the screen help: the menu entries, the screenshot, the AI settings and keys, the bubble |
 | `actions.js` | The buttons under an answer: what the AI may suggest, reading its suggestions, and checking addresses. No window code, so `npm test` can check it |
 | `sheet.js` | Turns a table into an `.xlsx` file, or into text to paste in Google Sheets |
-| `helper-preload.js` | The bridge for those two windows |
-| `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
+| `helper-preload.js` | The bridge for the bubble |
+| `bubble.html` | The answer bubble |
+| `settings.js`, `settings.html`, `settings-preload.js` | The settings window. It keeps nothing itself: each part of the app keeps its own settings |
 | `nosy.js` | The nosy half: which app is in front and for how long, when to speak, and its menu. The dials are at the top |
 | `reminders.js` | Reminders: when they are due, what is left after an answer, their file and their menu. The dials are at the top |
 | `jokes.js` | Everything it says, per character and kind of app, and which app is which kind |
 | `.github/workflows/build.yml` | Builds the `.exe` and `.dmg` on GitHub |
-| `build-windows.bat` | Builds the `.exe` on a Windows PC |
+| `build-windows.bat` | Builds both `.exe` files on a Windows PC |
+| `build/installer.nsh` | What the Windows installer does besides the usual steps |
+| `faces/` | Small pictures of the characters for the settings window, made by `tools/faces.js` |
+| `shapes/` | The characters' shapes, worked out ahead of time by `tools/shapes.js`. Not in git: `npm start` and the builds make them |
 | `journal.js` | What the app remembers: saved items and history, as files on the computer. No Electron in it, so `npm test` can check it |
 | `history.js`, `history.html`, `history-preload.js` | "Save what I copied", "Save a picture of my screen", and the "Saved and history" window |
 | `tools/build_web.py` | Makes the browser and Claude artifact versions from `skull.html` |
 | `tools/preview.py` | Renders each character to an image for checking |
 | `tools/test_ai.js` | `npm test`: checks what is sent to each AI service |
 | `tools/test_actions.js` | `npm test`: checks the buttons under an answer |
-| `tools/smoke.js` | Runs the real app through setup and a summary. The Windows build runs it on the packaged app |
+| `tools/smoke.js` | Runs the real app through everything. The Windows build runs it on the installed app. **It takes pictures of the whole screen**, so do not run it on someone's own computer |
+| `tools/try-installer.ps1` | The Windows build installs and removes the app with it |
+| `tools/test_shapes.js` | `npm test`: checks the ready-made shapes, and that every file the app needs is packed |
 | `archive/` | Earlier designs, kept for reference. Not part of the app |
 
 ## How the page works
 - No 3D library and no sound or image files. Raw WebGL 2, and Web Audio for every sound.
-- Each character is a distance field (a formula for its shape) turned into a mesh in the browser by `nets()` and `finish()`. This happens the first time a character is chosen and takes a few seconds.
+- Each character is a distance field (a formula for its shape) turned into a mesh in the browser by `nets()` and `finish()`. This takes a few seconds, so the app comes with the results in `shapes/`. The web versions still do it in the browser, the first time a character is chosen.
+- `LEVEL` holds how good the picture is: full, fewer dots, or light. `judge()` moves between them when the setting is "auto". `plain()` says whether the numbers are plain. After changing what either depends on, call `restyle()`.
+- Each character has its own shader program: `who` is written into it, not sent to it.
 - `AV` holds one entry per character: shapes, eye position, jaw hinge, colours, poke zones, tongue, and its mesh jobs. `SOUND` holds its six sounds: `scream`, `eye`, `nose`, `teeth`, `knock`, and `remind`, which is for reminders: a little alarm made with `alarm()`, easy to notice but quieter than the scream.
 - `who` in the shaders picks the paint: 0 skull, 1 pig, 2 alien, 3 robot.
 - The alien is built differently: `eyes` gives each eye its own place and size, `ink` writes the time in dark instead of light, and its skin is a `soft` part, whose chin the shader pulls down with the jaw. The shape of its mouth, `grin`, and the size and place of its eyes are written in both the script and the shader, so change both.
 - `mini` is true when it floats. `boot()` sets that up through `claude.use('desktop')`, which `preload.js` provides in the packaged app.
-- Settings live in localStorage under `skull.`: `who`, `every`, `vol`, `h24`, `w` (width), `pos`.
+- Settings live in localStorage under `skull.`: `who`, `every`, `vol`, `h24`, `w` (width), `pos`, `smooth`, `digit`, `level`. The settings window reads them with `prefs()` and changes them through `change`.
 - `window.skull` is a handle for testing: `render(t)`, `halt()`, `avatar(name)`, `poke(zone,x,y)`, `shriek()`.
 
 ### Saved items and history
@@ -59,7 +67,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 3. Add its paint to `others()` in the shader with a new `who` number.
 4. Add its jokes to `LINES` in `jokes.js`, for every occasion. `npm test` checks that none is missing.
 5. Add an `<option>` to `#who`. The right-click menu reads its list from there. Add its name to `NAMES` in `history.js`.
-6. Run `tools/preview.py` and look at the result.
+6. Run `tools/preview.py` and look at the result. Then run `npx electron tools/faces.js` for its picture in the settings.
 
 ## How the screen help works
 - It exists only in the packaged app, not in the browser or Claude artifact versions. `skull.html` knows nothing about it.
@@ -76,6 +84,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - **Always send width and height when moving the window.** Position alone made it grow while being dragged. The likely cause is Windows display scaling.
 - **Ask where the window is, never remember it.** Windows and other programs can move it. A remembered place made the character look the wrong way on two screens, and jump back when resized.
 - **Never set a dark `color-scheme` on the floating page.** Inside Claude's window it painted a solid dark box behind the character. `:root.mini{color-scheme:normal}` prevents it.
+- **Measure slowness against how long a picture should take, and leave out pauses.** Counting the pause of building a character made the picture blurrier every time.
+- **Do not make the character breathe without a graphics card.** The processor then draws every picture, and it kept six cores busy all day.
 - **Do not place an opaque bar over the canvas.** In testing, Chrome dropped a strip of the picture.
 - **Do not take surface bumps from `dFdx`/`dFdy`.** They came out blocky. Calculate them from the shape instead.
 - **Keep different material numbers in separate meshes.** Blending between two numbers passes through the ones in between.

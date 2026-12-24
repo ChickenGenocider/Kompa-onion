@@ -14,6 +14,9 @@ const plain = (items, map) => items.map(i => {
 ipcRenderer.on('pick', (_e, id) => { const f = picks.tray.get(id) || picks.popup.get(id); if (f) f(); });
 const menu = (kind, items) => { picks[kind].clear(); return call(kind, plain(items, picks[kind])); };
 
+// The characters' shapes, worked out ahead of time by tools/shapes.js.
+contextBridge.exposeInMainWorld('shapes', { get: who => call('shape', String(who)) });
+
 const desktop = {
   did: d => call('did', { what: d.what, who: d.who }), // ours, not Claude's: writes a poke or a scream in the history
   app: { dock: { setIcon: async () => ({ written: false }) } },

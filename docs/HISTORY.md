@@ -70,8 +70,30 @@ The smooth green alien became a golden one with purple spots and hair, one sleep
 - **No split jaw.** The skin is one piece, and the shader pulls the chin down with the jaw, so the grin has no seam.
 - Checked in the real floating window on Windows: blinking, looking around, screaming, and a click on every part. In version 1.6.0.
 
+## 13. Slow computers, settings and an installer (25 December 2026)
+**Measured first,** on a PC with a good graphics card, then the same PC with the graphics card turned off.
+
+| | 1.6.0 | 1.7.0 |
+|---|---|---|
+| First start | about 10 seconds | about 1 second |
+| Changing character | 1 to 2 seconds, with freezes | about 0.1 seconds |
+| Sharpness after changing character three times | 184 dots wide instead of 300 | 300 |
+| Without a graphics card, while moving | 10 to 16 pictures a second | about 19 |
+| Without a graphics card, at rest | about 6 processor cores busy | about 0.3 of one |
+
+- **Problem:** the picture got blurrier with every change of character, on every computer. **Cause:** building a character made it think the computer was slow, and it never went back up. **Fixed:** it leaves such pauses out, and tries the better picture again later.
+- **Shapes come ready-made.** They were worked out on the person's computer at every start. Each character also has its own shader now, instead of one holding the paint of all four.
+- **Light mode,** with a quarter of the detail. It comes on by itself.
+- **Plain numbers,** the owner's idea: the painted ones are a smudge at a small size. They are drawn last, at the full sharpness of the screen, even when the head is not.
+- **Problem:** after a restart of the graphics driver the character was gone for good. **Fixed:** it starts itself again.
+- **The number font is inside the app.** It came from Google at every start, so without internet the numbers looked different.
+- **One settings window,** which the AI settings became a part of.
+- **An installer,** because the single file unpacks itself at every start. Both are still made.
+- In version 1.7.0.
+
 ## Where it stands
-- App version 1.6.0, which adds reminders, moving to the other screen, and the new alien.
+- App version 1.7.0, which adds light mode, plain numbers, the settings window and the installer.
+- Light mode was checked on one fast PC made to act like a slow one. Nobody has tried it on a real slow PC.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.

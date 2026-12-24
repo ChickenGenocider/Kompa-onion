@@ -24,9 +24,9 @@ const cleanBase = (service, base) => {
 
 const explain = (status, detail, { service, model, base }) => {
   const name = SERVICES[service].label;
-  if (status === 401 || status === 403) return `${name} did not accept the key. Check it in AI settings.`;
+  if (status === 401 || status === 403) return `${name} did not accept the key. Check it in Settings > AI.`;
   if (status === 402) return `${name} says the account is out of credit.`;
-  if (status === 404) return `${name} could not find ${model ? `the model "${model}"` : base}. Check it in AI settings.`;
+  if (status === 404) return `${name} could not find ${model ? `the model "${model}"` : base}. Check it in Settings > AI.`;
   if (status === 429) return `${name} says too many requests or no quota left. Try again in a bit.`;
   if (status) return `${name} answered with an error (${status}). ${detail || ''}`.trim();
   if (SERVICES[service].local) return `Nothing is answering at ${base}. Is Ollama or LM Studio running?`;
@@ -50,7 +50,7 @@ const post = async (conf, path, body, signal) => {
     const err = (Array.isArray(data) ? data[0] : data)?.error;
     throw new Error(explain(r.ok ? Number(err?.code) || 500 : r.status, String(err?.message ?? err ?? '').slice(0, 300), conf));
   }
-  if (!data) throw new Error(`${SERVICES[conf.service].label} sent back something that is not an answer. Check the address in AI settings.`);
+  if (!data) throw new Error(`${SERVICES[conf.service].label} sent back something that is not an answer. Check the address in Settings > AI.`);
   return data;
 };
 

@@ -5,7 +5,11 @@ A floating sugar skull, robot, pig or alien that tells the time and screams. No 
 ## Build the Windows app on a Windows PC
 1. Install Node.js LTS from nodejs.org.
 2. Double-click `build-windows.bat`.
-3. Share the `.exe` from the `dist` folder. It runs without installing.
+3. Share one of the files from the `dist` folder:
+   - `Skull-Clock-Setup.exe` installs it, with a wizard, shortcuts and an uninstaller. It starts faster, so it is the better one for most people.
+   - `Skull-Clock-No-Install.exe` runs without installing. It unpacks itself every time, so it starts more slowly.
+
+Nothing else has to be installed first. It needs 64-bit Windows 10 or 11.
 
 ## Build Windows and Mac together, without a Mac
 1. Open the Actions tab, choose "Build apps", then "Run workflow".
@@ -18,10 +22,18 @@ The app is not signed with a paid certificate, so both systems warn about it.
 - Windows: "More info", then "Run anyway".
 - Mac: open it once, then System Settings > Privacy & Security > "Open Anyway".
 
+The Windows installer needs no administrator password unless you install it for everyone. The uninstaller asks whether to delete your saved items, history, reminders and AI settings too, and keeps them unless you say so.
+
 ## Using it
 Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
 With more than one screen, "Move to the other screen" in the same menu takes it across, and it opens there next time. The tray or menu bar icon has this too, in case you cannot see the character.
 The tray or menu bar icon also has "Start with this computer" and "Quit".
+"Settings…" in either menu has everything in one window: the character, its size, screams, AI, nosiness, reminders and history.
+
+### On a slow computer
+The app watches how well it runs, and draws less if the computer struggles. You can also choose this under Settings > Character:
+- **Picture:** "Light" uses simpler shapes and fewer pictures a second. "Best looking" never saves anything. "Automatic" decides by itself.
+- **Numbers in the eyes:** "Plain and sharp" shows the time in a normal font from your computer, which stays readable at any size. "Dripping paint" is the drawn one. "Automatic" is plain in light mode and painted otherwise.
 
 ### Reminders
 Right-click > Reminders, and choose 10, 20, 45 or 90 minutes, or "At a time…". Type a note, and choose whether it repeats.
@@ -47,7 +59,7 @@ Right-click and pick "Summarise my screen", "Explain my screen" or "Define copie
 - **Other online service:** any service with an OpenAI-compatible address.
 - **On this computer:** a model in Ollama or LM Studio. Nothing leaves your computer.
 
-"Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time from the "AI" menu.
+"Find models" lists what you can choose. For screen questions, pick a model that can read pictures. Switch any time under Settings > AI.
 It takes one picture of the screen, only when you ask, and sends it to the AI you chose. Keys are stored encrypted on your computer.
 
 Under a summary or explanation you may also get buttons, when they fit what is on the screen:

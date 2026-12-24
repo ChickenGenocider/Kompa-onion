@@ -115,6 +115,10 @@ module.exports = {
     timer = setInterval(async () => { if (busy) return; busy = true; try { await beat(); } catch (e) { console.error('reminders:', e.message); } busy = false; }, 1000);
   },
   halt: () => clearInterval(timer),
+  // for the settings window
+  list: () => { const now = Date.now(); return { times: TIMES, all: [...load()].sort((a, b) => a.at - b.at).map(r => ({ id: r.id, text: line(r, now).replace(/&&/g, '&') })) }; },
+  cancel: id => answer(id, stop),
+  ask,
   menu: () => {
     let all = [];
     try { all = load(); } catch {}
