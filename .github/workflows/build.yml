@@ -17,10 +17,15 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run ${{ matrix.script }}
+      # Install it the way a person would, test the installed copy, and remove it again.
+      - if: runner.os == 'Windows'
+        run: ./tools/try-installer.ps1 install
       - if: runner.os == 'Windows'
         run: npx electron tools/smoke.js smoke
-        env: { APP_DIR: dist/win-unpacked/resources/app.asar }
+        env: { APP_DIR: "${{ runner.temp }}/Skull Clock/resources/app.asar" }
         timeout-minutes: 5
+      - if: runner.os == 'Windows'
+        run: ./tools/try-installer.ps1 uninstall
       - if: always() && runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with: { name: smoke-test-pictures, path: smoke }

@@ -75,15 +75,16 @@ const calls = {
   remove: ({ view, id }) => journal.remove(view, id),
   clear: view => journal.clear(view),
   keep: () => journal.keep(),
-  setKeep: async d => {
-    const n = journal.KEEP.includes(d) ? journal.wouldDrop(d) : 0;
-    if (n) {
-      const { response } = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Delete them', 'Cancel'], defaultId: 1, cancelId: 1, message: n === 1 ? 'This deletes 1 line of history.' : `This deletes ${n} lines of history.`, detail: 'Saved items stay. This cannot be undone.' });
-      if (response !== 0) return journal.keep();
-    }
-    journal.setKeep(d);
-    return journal.keep();
-  },
+  setKeep: d => setKeep(d, win),
+};
+const setKeep = async (d, parent) => {
+  const n = journal.KEEP.includes(d) ? journal.wouldDrop(d) : 0;
+  if (n) {
+    const { response } = await dialog.showMessageBox(parent, { type: 'warning', buttons: ['Delete them', 'Cancel'], defaultId: 1, cancelId: 1, message: n === 1 ? 'This deletes 1 line of history.' : `This deletes ${n} lines of history.`, detail: 'Saved items stay. This cannot be undone.' });
+    if (response !== 0) return journal.keep();
+  }
+  journal.setKeep(d);
+  return journal.keep();
 };
 ipcMain.handle('history', async (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return { error: 'Not allowed' };
@@ -92,7 +93,8 @@ ipcMain.handle('history', async (e, name, arg) => {
 
 module.exports = {
   NAMES,
-  did,
+  did, open, setKeep,
+  keep: () => journal.keep(),
   start: () => journal.open(path.join(app.getPath('userData'), 'history'), () => win?.webContents.send('changed')),
   menu: () => [
     { type: 'separator' },

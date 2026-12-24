@@ -1,11 +1,13 @@
 // Skull Clock: a small see-through window that stays on top, plus a tray icon.
 const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, powerMonitor, screen } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const helper = require('./helper');
 const history = require('./history');
 const journal = require('./journal');
 const nosy = require('./nosy');
 const reminders = require('./reminders');
+const settings = require('./settings');
 
 let win = null, tray = null, trayItems = [];
 const mac = process.platform === 'darwin';
@@ -24,18 +26,20 @@ const build = items => items.map(i => ({
   click: i.pick === undefined ? undefined : () => win && win.webContents.send('pick', i.pick),
 }));
 
+// A portable .exe unpacks to a new temporary place each run, so register the real file. null when run from the code.
+const real = process.env.PORTABLE_EXECUTABLE_FILE ? { path: process.env.PORTABLE_EXECUTABLE_FILE } : {};
+const login = {
+  get: () => (app.isPackaged ? app.getLoginItemSettings(real).openAtLogin : null),
+  set: on => { if (app.isPackaged) app.setLoginItemSettings({ ...real, openAtLogin: on }); drawTray(); },
+};
+
 const drawTray = () => {
+  settings.changed();
   if (!tray) return;
-  const own = [{ type: 'separator' }, { label: 'Show skull', click: () => win && win.show() }];
-  // A portable .exe unpacks to a new temporary place each run, so register the real file.
-  const login = process.env.PORTABLE_EXECUTABLE_FILE ? { path: process.env.PORTABLE_EXECUTABLE_FILE } : {};
-  if (app.isPackaged) own.push({
-    label: 'Start with this computer', type: 'checkbox',
-    checked: app.getLoginItemSettings(login).openAtLogin,
-    click: item => { app.setLoginItemSettings({ ...login, openAtLogin: item.checked }); drawTray(); },
-  });
+  const own = [{ label: 'Show skull', click: () => win && win.show() }];
+  if (login.get() !== null) own.push({ label: 'Start with this computer', type: 'checkbox', checked: login.get(), click: item => login.set(item.checked) });
   own.push({ label: 'Quit', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
+  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), { type: 'separator' }, ...settings.menu(), ...own]));
 };
 
 const calls = {
@@ -49,9 +53,10 @@ const calls = {
   cursor: () => screen.getCursorScreenPoint(),
   displays: () => screen.getAllDisplays().map(d => ({ workArea: d.workArea })),
   show: () => win.show(),
+  shape: name => (Object.hasOwn(history.NAMES, name.replace(/-light$/, '')) ? fs.promises.readFile(path.join(__dirname, 'shapes', `${name}.bin`)).catch(() => null) : null),
   did: history.did,
   tray: items => { trayItems = items; drawTray(); },
-  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
+  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, ...settings.menu(), { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
 };
 ipcMain.handle('skull', (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return null;
@@ -85,7 +90,8 @@ const forReminders = {
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
   history.start();
-  helper.start(() => win, drawTray);
+  helper.start(() => win, drawTray, () => settings.open('ai'));
+  settings.start({ page, login });
   reminders.start(forReminders);
   win = new BrowserWindow({
     width: 300, height: 396, show: false,
@@ -96,9 +102,10 @@ app.whenReady().then(() => {
   win.setAlwaysOnTop(true, 'floating');
   if (mac) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.on('will-navigate', e => { if (e.url !== win.webContents.getURL()) e.preventDefault(); }); // it may only start itself again
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; app.quit(); });
+  win.webContents.session.webRequest.onBeforeRequest({ urls: ['*://fonts.googleapis.com/*', '*://fonts.gstatic.com/*'] }, (_r, answer) => answer({ cancel: true })); // only the web versions need those fonts
   win.loadFile('skull.html');
 
   const icon = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'));

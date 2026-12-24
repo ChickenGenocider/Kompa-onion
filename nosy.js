@@ -174,6 +174,7 @@ const run = () => {
   let busy = false;
   timer = setInterval(async () => { if (busy) return; busy = true; try { await beat(); } catch {} busy = false; }, TICK);
 };
+const never = id => { state = fresh(); last = null; store({ ignore: [...load().ignore, id] }); }; // for the app they were just using
 const turn = on => { quietUntil = 0; store({ on }); run(); };
 
 // It asks once before it starts noticing anything.
@@ -205,13 +206,21 @@ module.exports = {
     run();
     warming = setTimeout(() => introduce().catch(() => {}), 20e3);
   },
+  // for the settings window; null where it cannot see which app is in front
+  prefs: () => look && { on: !!load().on, level: load().level, levels: Object.entries(LEVELS).map(([id, [label]]) => [id, label]), ignore: load().ignore.map(id => ({ id, name: nice(id) })), last: last && !blocked(last) ? { id: last, name: nice(last) } : null },
+  set: ({ on, level, ignore, notice }) => {
+    if (typeof on === 'boolean') { clearTimeout(warming); turn(on); }
+    if (Object.hasOwn(LEVELS, level ?? '')) store({ level });
+    if (ignore && ignore === last) never(ignore);
+    if (notice) store({ ignore: load().ignore.filter(x => x !== notice) });
+  },
   menu: () => {
     if (!look) return [];
     const s = load(), items = [{ label: 'Joke about what I am doing', type: 'checkbox', checked: !!s.on, click: () => { clearTimeout(warming); turn(!s.on); } }];
     if (s.on) {
       items.push({ label: 'What am I up to?', click: () => now().catch(() => {}) }, { type: 'separator' },
         ...Object.entries(LEVELS).map(([id, [label]]) => ({ label, type: 'radio', checked: id === s.level, click: () => store({ level: id }) })), { type: 'separator' });
-      if (last && !blocked(last)) { const id = last; items.push({ label: `Never notice ${nice(id)}`, click: () => { state = fresh(); last = null; store({ ignore: [...s.ignore, id] }); } }); }
+      if (last && !blocked(last)) { const id = last; items.push({ label: `Never notice ${nice(id)}`, click: () => never(id) }); }
       if (s.ignore.length) items.push({ label: 'Never noticed', submenu: s.ignore.map(id => ({ label: nice(id), type: 'checkbox', checked: true, click: () => store({ ignore: s.ignore.filter(x => x !== id) }) })) });
       items.push({ label: 'Password managers are never noticed', enabled: false });
     }

@@ -1,4 +1,4 @@
-// The bridge for the answer bubble and the settings window. main decides which calls each one may make.
+// The bridge for the answer bubble. helper.js decides which calls it may make.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('helper', {
   call: async (name, arg) => {
@@ -6,5 +6,5 @@ contextBridge.exposeInMainWorld('helper', {
     if (r.error) throw new Error(r.error);
     return r.value;
   },
-  on: (name, f) => { if (name === 'say' || name === 'pick') ipcRenderer.on(name, (_e, v) => f(v)); },
+  on: (name, f) => { if (name === 'say') ipcRenderer.on(name, (_e, v) => f(v)); },
 });

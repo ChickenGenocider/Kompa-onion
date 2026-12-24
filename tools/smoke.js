@@ -1,12 +1,15 @@
 // Runs the real app, sets up an AI the way a person would, asks for a summary and checks that an answer shows,
 // then saves things and checks the history window.
 // Run: npx electron tools/smoke.js [folder for pictures]
+// It takes pictures of the whole screen, sends one to Claude with a wrong key, and replaces what was copied. So away from
+// GitHub it only starts with SCREEN=ok set, by someone who has closed anything private.
 // APP_DIR points it at a packaged app instead, such as dist/win-unpacked/resources/app.asar
 const { app, BrowserWindow, clipboard, ClipboardItem, desktopCapturer, dialog, Menu, screen, shell } = require('electron');
 const { spawn } = require('child_process');
 const { format } = require('util');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 
+if (!process.env.GITHUB_ACTIONS && process.env.SCREEN !== 'ok') { console.error('This test takes pictures of your whole screen. Read the top of tools/smoke.js first.'); process.exit(1); }
 const out = path.resolve(process.argv.at(-1).endsWith('smoke.js') ? os.tmpdir() : process.argv.at(-1));
 fs.mkdirSync(out, { recursive: true });
 const root = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
@@ -47,8 +50,8 @@ const answer = state => until(`a visible bubble saying ${state}`, async () => {
   return b?.isVisible() && await js(b, `document.getElementById('box').className === '${state}' && document.getElementById('text').textContent`);
 });
 const setUp = async fields => {
-  const s = await until('settings window', () => win('AI settings'));
-  await until('settings page', () => js(s, `document.querySelectorAll('option').length > 0`));
+  const s = await until('settings window', () => win('Settings'));
+  await until('settings page, open at the AI', () => js(s, `document.querySelectorAll('#service option').length > 0 && !document.getElementById('ai').hidden`));
   await js(s, `(() => { for (const [k, v] of Object.entries(${JSON.stringify(fields)})) { const e = document.getElementById(k); e.value = v; if (k === 'service') e.onchange(); } document.getElementById('save').click(); })()`);
   log('saved:', await until('saving', () => js(s, `!document.getElementById('save').disabled && document.getElementById('note').textContent`)));
 };
@@ -272,6 +275,46 @@ const gaze = async () => {
   } finally { screen.getCursorScreenPoint = real; w.setBounds(start); }
 };
 
+// Changes things in the settings window, and checks that the character follows and that a change in the menu shows there.
+const settings = async () => {
+  const c = win('Screaming skull clock'), prefs = () => js(c, 'skull.prefs()');
+  pick('Settings…');
+  const s = await until('settings window', () => win('Settings'));
+  await until('settings page, open at the character', () => js(s, `document.querySelectorAll('#who img').length === 4 && [...document.images].every(i => i.naturalWidth) && !document.getElementById('character').hidden`));
+  await wait(300);
+  await s.webContents.capturePage(); await wait(200);
+  fs.writeFileSync(path.join(out, 'settings.png'), (await s.webContents.capturePage()).toPNG());
+  const click = sel => js(s, `document.querySelector(${JSON.stringify(sel)}).click()`);
+  for (const who of ['robot', 'pig', 'alien', 'skull']) {
+    const t = Date.now();
+    await click(`#who input[value=${who}]`);
+    await until(`the ${who}, ready-made`, () => js(c, `skull.current() === skull.AV.${who}.name && !!skull.AV.${who}.made`), 5000);
+    log(who, 'after', Date.now() - t, 'ms');
+  }
+  for (const [name, value] of [['smooth', 'best'], ['smooth', 'light'], ['digit', 'plain']]) { await click(`#${name} input[value=${value}]`); await until(`${name} ${value}`, async () => (await prefs())[name] === value); }
+  await until('the light shapes', () => js(c, 'skull.AV.skull.light && skull.level() === 2'));
+  await wait(300);
+  await c.webContents.capturePage(); await wait(300);
+  fs.writeFileSync(path.join(out, 'light-plain.png'), (await c.webContents.capturePage()).toPNG());
+  await js(s, `(e => { e.value = '15'; e.onchange(); })(document.getElementById('every'))`);
+  await until('every 15 minutes', async () => (await prefs()).every === '15');
+  menu.find(i => i.label === 'Scream').submenu.find(i => i.label === 'every hour').click();
+  await until('a change in the menu showing in the window', () => js(s, `document.getElementById('every').value === '60'`));
+  for (const name of ['smooth', 'digit']) await click(`#${name} input[value=auto]`);
+  await until('automatic again', async () => { const p = await prefs(); return p.smooth === 'auto' && p.digit === 'auto'; });
+  s.close();
+  await until('settings closed', () => !win('Settings'));
+  log('settings change the character and follow the menu');
+};
+
+// The graphics driver restarts: the character has to come back by itself.
+const recover = async () => {
+  const c = win('Screaming skull clock');
+  await js(c, `{ const x = document.getElementById('c').getContext('webgl2').getExtension('WEBGL_lose_context'); window.old = true; x.loseContext(); setTimeout(() => x.restoreContext(), 300); } 0`);
+  await until('the character after a graphics restart', () => js(c, '!window.old && skull.ready()').catch(() => false));
+  log('comes back after a graphics restart');
+};
+
 // Pretends that the screen is two smaller ones, and checks the menu entry that moves the character between them.
 const hop = async () => {
   const w = win('Screaming skull clock'), start = w.getBounds(), a = screen.getPrimaryDisplay().workArea, real = screen.getAllDisplays, half = Math.floor(a.width / 2);
@@ -299,6 +342,8 @@ app.whenReady().then(async () => {
   await wait(4000);
   await gaze();
   await hop();
+  await settings();
+  await recover();
   pick('Summarise my screen');
   await setUp({ service: 'claude', key: 'not-a-real-key' });
   pick('Summarise my screen');
@@ -308,7 +353,7 @@ app.whenReady().then(async () => {
   pick('Summarise my screen');
   log('local:', await answer('done'));
   await painted('answer');
-  win('AI settings').close();
+  win('Settings').close();
   win('Answer').close();
   await wait(500);
   pick('Summarise my screen');

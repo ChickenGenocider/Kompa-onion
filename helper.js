@@ -16,7 +16,7 @@ const JOBS = {
   define: { label: 'Define copied word', text: 'Act as a dictionary. Give the part of speech, a plain meaning, and one example sentence for this word or phrase:' },
 };
 
-let settings = null, bubble = null, running = null, companion = () => null, changed = () => {};
+let bubble = null, running = null, companion = () => null, changed = () => {}, openSettings = () => {};
 
 /* ---------- settings: kept in the app's own folder, with keys encrypted by the operating system ---------- */
 const file = () => path.join(app.getPath('userData'), 'ai.json');
@@ -221,19 +221,6 @@ const fit = height => {
   if (form) { bubble.show(); bubble.focus(); } // they asked to type here
   else if (!bubble.isVisible()) bubble.showInactive(); // do not steal the keyboard from what they are doing
 };
-const openSettings = () => {
-  if (settings) {
-    settings.webContents.send('pick', load().service);
-    if (settings.isMinimized()) settings.restore();
-    settings.show();
-    return settings.focus();
-  }
-  settings = new BrowserWindow({ width: 460, height: 560, title: 'AI settings', resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: '#fff6ec', webPreferences: web });
-  lock(settings);
-  settings.on('closed', () => { settings = null; });
-  settings.loadFile('settings.html');
-};
-
 const forBubble = {
   size: h => { if (Number.isFinite(h)) try { fit(h); note('bubble shown'); } catch (e) { fail('Answer', e); } },
   copy: t => clipboard.writeText(String(t)),
@@ -247,7 +234,7 @@ const forBubble = {
   },
   act: i => { const a = chatter?.actions[i]; if (!a) return; chatter = null; bubble.hide(); a.run(); },
 };
-const forSettings = {
+const ai = { // for the settings window
   get: () => ({
     service: load().service,
     services: Object.entries(SERVICES).map(([id, s]) => ({ id, label: s.label, ownBase: !!s.ownBase, needsKey: !!s.needsKey, local: !!s.local, hasKeyPage: !!s.keyPage, base: base(id), model: mine(id).model || s.model || '', hasKey: !!mine(id).key })),
@@ -261,26 +248,13 @@ const forSettings = {
   keyPage: id => { if (Object.hasOwn(SERVICES, id) && SERVICES[id].keyPage) shell.openExternal(SERVICES[id].keyPage); },
 };
 ipcMain.handle('helper', async (e, name, arg) => {
-  const calls = bubble && e.sender === bubble.webContents ? forBubble : settings && e.sender === settings.webContents ? forSettings : {};
+  const calls = bubble && e.sender === bubble.webContents ? forBubble : {};
   if (!Object.hasOwn(calls, name)) return { error: 'Not allowed' };
   try { return { value: await calls[name](arg) }; } catch (err) { return { error: err.message }; }
 });
 
-const use = async id => {
-  load().service = id;
-  store();
-  changed();
-  if (!ready(await conf(id))) openSettings();
-};
-
 module.exports = {
-  look, say, remark, holds, drop, ask: askPerson,
-  start: (getCompanion, onChange) => { companion = getCompanion; changed = onChange; },
-  menu: () => [
-    ...Object.entries(JOBS).map(([id, j]) => ({ label: j.label, click: () => run(id) })),
-    { label: 'AI', submenu: [
-      ...Object.entries(SERVICES).map(([id, s]) => ({ label: mine(id).model ? `${s.label}: ${mine(id).model}` : s.label, type: 'radio', checked: id === load().service, click: () => use(id) })),
-      { type: 'separator' }, { label: 'AI settings…', click: openSettings },
-    ] },
-  ],
+  look, say, remark, holds, drop, ask: askPerson, ai,
+  start: (getCompanion, onChange, settings) => { companion = getCompanion; changed = onChange; openSettings = settings; },
+  menu: () => Object.entries(JOBS).map(([id, j]) => ({ label: j.label, click: () => run(id) })),
 };

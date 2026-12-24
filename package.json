@@ -1,17 +1,17 @@
 {
   "name": "skull-clock",
   "productName": "Skull Clock",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A sugar skull, robot, pig or alien that tells the time and screams on the hour",
   "author": "ChickenGenocider",
   "private": true,
   "license": "MIT",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "test": "node --test tools/test_ai.js tools/test_actions.js tools/test_journal.js tools/test_nosy.js tools/test_reminders.js",
-    "win": "electron-builder --win --publish never",
-    "mac": "electron-builder --mac --publish never"
+    "start": "node tools/shapes.js && electron .",
+    "test": "node --test tools/test_ai.js tools/test_actions.js tools/test_journal.js tools/test_nosy.js tools/test_reminders.js tools/test_shapes.js",
+    "win": "node tools/shapes.js && electron-builder --win --publish never",
+    "mac": "node tools/shapes.js && electron-builder --mac --publish never"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -23,9 +23,18 @@
   },
   "build": {
     "appId": "com.kompaonion.skullclock",
-    "files": ["main.js", "preload.js", "skull.html", "ai.js", "actions.js", "sheet.js", "helper.js", "helper-preload.js", "journal.js", "history.js", "history-preload.js", "history.html", "bubble.html", "settings.html", "nosy.js", "jokes.js", "reminders.js", "build/icon.png"],
+    "files": ["main.js", "preload.js", "skull.html", "ai.js", "actions.js", "sheet.js", "helper.js", "helper-preload.js", "journal.js", "history.js", "history-preload.js", "history.html", "bubble.html", "settings.html", "settings.js", "settings-preload.js", "faces/*.png", "shapes/*.bin", "nosy.js", "jokes.js", "reminders.js", "build/icon.png"],
     "artifactName": "Skull-Clock-${os}-${arch}.${ext}",
-    "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "electronLanguages": ["en", "en-US"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": {
+      "artifactName": "Skull-Clock-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
+    },
+    "portable": { "artifactName": "Skull-Clock-No-Install.${ext}" },
     "mac": {
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "icon": "build/icon.png",
