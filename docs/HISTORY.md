@@ -51,14 +51,18 @@ After a summary or explanation, the bubble can offer to open a link, start an em
 - **Checked first:** links and emails are shown in full and can be corrected before they open, because an AI can misread a letter or pick the wrong person. Emails are only drafts.
 - **A real Excel file instead of a .csv,** so that text from the screen can never run as a formula, and phone numbers stay whole.
 
+## 10. Two screens (24 December 2026)
+- **Problem:** with two screens, the character could look away from the mouse. **Cause:** it remembered where it was, and did not notice when something other than the app moved its window. **Fixed:** it now asks for its real place every time it checks the mouse. In version 1.5.1. A person confirmed it on a real Windows PC with two screens.
+
 ## Where it stands
-- App version 1.5.0, all on `main`.
+- App version 1.5.1, which is 1.5.0 with the fix for two screens.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
 - The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. The parts added since have not been tried there by a person.
 - The Mac app has built without errors before, but has never been opened on a real Mac.
-- Checked in a simulated desktop only: resizing, dragging and sound starting.
+- Checked with a pretend mouse on a real Windows PC with two screens: dragging, resizing and which way the character looks.
+- Checked in a simulated desktop only: sound starting.
 - The Claude artifact version has been seen floating on a real Windows laptop.
 - The apps are not signed, so Windows and Mac show a warning the first time.

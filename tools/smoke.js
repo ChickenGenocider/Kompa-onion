@@ -208,12 +208,25 @@ const nosy = async () => {
   other?.kill();
 };
 
+// Moves the character from outside, as Windows does when a screen is unplugged, and checks that it still looks towards the mouse.
+const gaze = async () => {
+  const w = win('Screaming skull clock'), start = w.getBounds(), a = screen.getPrimaryDisplay().workArea, real = screen.getCursorScreenPoint;
+  const y = a.y + Math.round(a.height / 2), left = a.x + 10, right = a.x + a.width - start.width - 10;
+  const looks = way => until(`looking ${way > 0 ? 'right' : 'left'} at the mouse`, async () => Math.sign(await js(w, 'skull.st.gy')) === way);
+  try {
+    screen.getCursorScreenPoint = () => ({ x: a.x + Math.round(a.width / 2), y });
+    for (const [x, way] of [[right, -1], [left, 1], [right, -1]]) { w.setBounds({ ...start, x }); await looks(way); }
+    log('looks towards the mouse after being moved');
+  } finally { screen.getCursorScreenPoint = real; w.setBounds(start); }
+};
+
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
   const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: reply } }] }))));
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   await until('the character', () => win('Screaming skull clock')?.isVisible());
   await wait(4000);
+  await gaze();
   pick('Summarise my screen');
   await setUp({ service: 'claude', key: 'not-a-real-key' });
   pick('Summarise my screen');
