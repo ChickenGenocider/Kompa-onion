@@ -1,7 +1,7 @@
 {
   "name": "skull-clock",
   "productName": "Skull Clock",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "A sugar skull, robot, pig or alien that tells the time and screams on the hour",
   "author": "ChickenGenocider",
   "private": true,

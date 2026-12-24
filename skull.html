@@ -499,7 +499,9 @@ const boot=async()=>{const D=await window.claude?.use?.('desktop');if(!D)return;
  cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
  cv.addEventListener('wheel',e=>{e.preventDefault();if(!m)resize(wide*Math.exp(-clamp(e.deltaY,-120,120)*.0007))},{passive:false});
  const zoom=$('zoom');$('less').onclick=()=>resize(wide/1.15);$('more').onclick=()=>resize(wide*1.15);let shown=-1e9;
- let thru=false;const watch=async()=>{try{const c=await D.screen.getCursorScreenPoint();if(B&&!m){const x=c.x-B.x,y=c.y-B.y;st.gy=clamp((x-B.width/2)/900,-.6,.6);st.gp=clamp((y-B.height*.4)/1100,-.3,.35);const near=T()-shown<1.6,onBtn=near&&x>B.width-82&&x<B.width&&y>B.height-44&&y<B.height,skull=!!zoneAt(x,y),over=skull||onBtn;if(over)shown=T();zoom.classList.toggle('on',T()-shown<1.6);if(over===thru){thru=!over;await D.window.setIgnoreMouseEvents(thru)}}}catch{}setTimeout(watch,90)};watch()};
+ let thru=false;const watch=async()=>{try{const c=await D.screen.getCursorScreenPoint();
+  if(!m&&!sizing){const b=await D.window.getBounds();if(b&&!m&&!sizing)B={x:b.x,y:b.y,...dims(wide)}} // Windows can move it too, such as when a screen is unplugged
+  if(B&&!m){const x=c.x-B.x,y=c.y-B.y;st.gy=clamp((x-B.width/2)/900,-.6,.6);st.gp=clamp((y-B.height*.4)/1100,-.3,.35);const near=T()-shown<1.6,onBtn=near&&x>B.width-82&&x<B.width&&y>B.height-44&&y<B.height,skull=!!zoneAt(x,y),over=skull||onBtn;if(over)shown=T();zoom.classList.toggle('on',T()-shown<1.6);if(over===thru){thru=!over;await D.window.setIgnoreMouseEvents(thru)}}}catch{}setTimeout(watch,90)};watch()};
 boot().catch(console.error);
 
 /* handle for inspecting single frames and sound */

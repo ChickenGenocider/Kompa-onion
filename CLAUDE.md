@@ -67,6 +67,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 
 ## Rules learned the hard way
 - **Always send width and height when moving the window.** Position alone made it grow while being dragged. The likely cause is Windows display scaling.
+- **Ask where the window is, never remember it.** Windows and other programs can move it. A remembered place made the character look the wrong way on two screens, and jump back when resized.
 - **Never set a dark `color-scheme` on the floating page.** Inside Claude's window it painted a solid dark box behind the character. `:root.mini{color-scheme:normal}` prevents it.
 - **Do not place an opaque bar over the canvas.** In testing, Chrome dropped a strip of the picture.
 - **Do not take surface bumps from `dFdx`/`dFdy`.** They came out blocky. Calculate them from the shape instead.
