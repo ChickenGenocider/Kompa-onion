@@ -53,14 +53,30 @@ After a summary or explanation, the bubble can offer to open a link, start an em
 
 ## 10. Two screens (24 December 2026)
 - **Problem:** with two screens, the character could look away from the mouse. **Cause:** it remembered where it was, and did not notice when something other than the app moved its window. **Fixed:** it now asks for its real place every time it checks the mouse. In version 1.5.1. A person confirmed it on a real Windows PC with two screens.
+- **Added in 1.6.0:** "Move to the other screen" in the menus, because the character can open on a screen nobody is looking at. It is not "bring it to the screen with the mouse": Windows shows the tray icon on the main screen only, so that could never bring it anywhere else.
+
+## 11. Reminders (24 December 2026)
+A note after 10, 20, 45 or 90 minutes or at a set time, once or repeating, shown in the bubble.
+- **A little alarm, not the scream,** because a reminder can come during a call. Every character plays the same alarm-clock rhythm in its own voice, for about 4 seconds, quieter than its scream. Softer sounds came first, and were too easy to miss.
+- **Repeats count from "Done",** so nobody comes back to a pile of them.
+- **No notifications from Windows or the Mac:** they are easy to miss, and lose the character.
+- Checked with a pretend clock, and in the running app on Windows. In version 1.6.0.
+
+## 12. A new alien (24 December 2026)
+The smooth green alien became a golden one with purple spots and hair, one sleepy eyelid, a big grin, and a feeler with a glowing ball. It follows a picture the owner supplied. It keeps the alien's voice, jokes and place in the menu. A blue, worried one came first and was turned down.
+- **White eyes, with the time for pupils.** The numbers are dark ink instead of light, because light does not show on white. They turn red in a scream.
+- **Equal eyes and only a head.** The picture has one small eye, one large, a neck and a jacket. That made the hour hard to read and the face small.
+- **Eyes at uneven places.** A character can now have `eyes`, one entry for each. The others still have a mirrored pair.
+- **No split jaw.** The skin is one piece, and the shader pulls the chin down with the jaw, so the grin has no seam.
+- Checked in the real floating window on Windows: blinking, looking around, screaming, and a click on every part. In version 1.6.0.
 
 ## Where it stands
-- App version 1.5.1, which is 1.5.0 with the fix for two screens.
+- App version 1.6.0, which adds reminders, moving to the other screen, and the new alien.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
-- The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. The parts added since have not been tried there by a person.
+- The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. Of the parts added since, a person has tried two screens, the sound of a reminder and the new alien there.
 - The Mac app has built without errors before, but has never been opened on a real Mac.
 - Checked with a pretend mouse on a real Windows PC with two screens: dragging, resizing and which way the character looks.
 - Checked in a simulated desktop only: sound starting.

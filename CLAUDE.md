@@ -19,6 +19,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 | `helper-preload.js` | The bridge for those two windows |
 | `bubble.html`, `settings.html` | The answer bubble and the AI settings window |
 | `nosy.js` | The nosy half: which app is in front and for how long, when to speak, and its menu. The dials are at the top |
+| `reminders.js` | Reminders: when they are due, what is left after an answer, their file and their menu. The dials are at the top |
 | `jokes.js` | Everything it says, per character and kind of app, and which app is which kind |
 | `.github/workflows/build.yml` | Builds the `.exe` and `.dmg` on GitHub |
 | `build-windows.bat` | Builds the `.exe` on a Windows PC |
@@ -34,8 +35,9 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 ## How the page works
 - No 3D library and no sound or image files. Raw WebGL 2, and Web Audio for every sound.
 - Each character is a distance field (a formula for its shape) turned into a mesh in the browser by `nets()` and `finish()`. This happens the first time a character is chosen and takes a few seconds.
-- `AV` holds one entry per character: shapes, eye position, jaw hinge, colours, poke zones, tongue, and its mesh jobs. `SOUND` holds its five sounds: `scream`, `eye`, `nose`, `teeth`, `knock`.
+- `AV` holds one entry per character: shapes, eye position, jaw hinge, colours, poke zones, tongue, and its mesh jobs. `SOUND` holds its six sounds: `scream`, `eye`, `nose`, `teeth`, `knock`, and `remind`, which is for reminders: a little alarm made with `alarm()`, easy to notice but quieter than the scream.
 - `who` in the shaders picks the paint: 0 skull, 1 pig, 2 alien, 3 robot.
+- The alien is built differently: `eyes` gives each eye its own place and size, `ink` writes the time in dark instead of light, and its skin is a `soft` part, whose chin the shader pulls down with the jaw. The shape of its mouth, `grin`, and the size and place of its eyes are written in both the script and the shader, so change both.
 - `mini` is true when it floats. `boot()` sets that up through `claude.use('desktop')`, which `preload.js` provides in the packaged app.
 - Settings live in localStorage under `skull.`: `who`, `every`, `vol`, `h24`, `w` (width), `pos`.
 - `window.skull` is a handle for testing: `render(t)`, `halt()`, `avatar(name)`, `poke(zone,x,y)`, `shriek()`.
@@ -46,9 +48,14 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - Everything is in the `history` folder inside the app's own data folder (`%APPDATA%\Skull Clock` on Windows). History is deleted after 30 days unless the person picks another time. Saved items stay until deleted.
 - **Renaming the app moves its data folder.** Set the old folder with `app.setPath('userData', …)` or move it, or people lose their saved items, history and AI settings.
 
+### Reminders
+- They are kept in `reminders.json` in the app's data folder, and never go in the history, a log or to the AI.
+- A reminder leaves the file only when the person answers or cancels it. Being shown is not enough: something else can take the bubble, and then it comes back.
+- There is one bubble for everything. A reminder may replace a joke, but waits for an answer from the AI to be closed.
+
 ### Adding a character
 1. Write its shape functions near the others and add an entry to `AV`.
-2. Add its voice to `SOUND`, with all five sounds.
+2. Add its voice to `SOUND`, with all six sounds.
 3. Add its paint to `others()` in the shader with a new `who` number.
 4. Add its jokes to `LINES` in `jokes.js`, for every occasion. `npm test` checks that none is missing.
 5. Add an `<option>` to `#who`. The right-click menu reads its list from there. Add its name to `NAMES` in `history.js`.

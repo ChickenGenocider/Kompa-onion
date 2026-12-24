@@ -103,11 +103,14 @@ const puff=(c,out,t,d,f0,f1,g,Q=1.2)=>{const n=c.createBufferSource(),b=c.create
 const tock=(c,out,t,f,g)=>{const o=c.createOscillator(),v=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+.06);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(v);v.connect(out);o.start(t);o.stop(t+.1);puff(c,out,t,.03,1800,900,g*.6,2)};
 const loud=()=>(+$('vol').value/100)**1.6*.68;
 const chatter=(c,o,k,f,n=9)=>{for(let i=0;i<n;i++)tock(c,o,k+.05+i*.098,f+R()*f*.3,.45*(1-i/(n+2)))};
+// a little alarm clock, for reminders: four quick notes, a rest, and again. Each character plays the notes in its own voice
+const alarm=(k,note)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++)note(k+i*.95+j*.13,j)};
+const soft=(c,out,g)=>{const v=c.createGain();v.gain.value=g;v.connect(out);return v};
 const SOUND={
- skull:{scream:(c,o,t)=>{puff(c,o,t,.36,500,2400,.5,1.5);scream(c,o,t+.38,2.7,1.28)},eye:(c,o,k)=>{scream(c,o,k,.30,1.5);tock(c,o,k+.34,900,.5)},nose:(c,o,k)=>{puff(c,o,k,.26,900,2600,.3);puff(c,o,k+.28,.40,2600,500,1.6,.7)},teeth:(c,o,k)=>chatter(c,o,k,1500),knock:(c,o,k)=>{tock(c,o,k,430,1.1);tock(c,o,k+.13,360,.7)}},
- pig:{scream:(c,o,t)=>{grunt(c,o,t,.17,95);grunt(c,o,t+.19,.17,120);squeal(c,o,t+.38)},eye:(c,o,k)=>squeal(c,o,k,.42,1),nose:(c,o,k)=>{puff(c,o,k,.24,500,1300,.6,2);grunt(c,o,k+.28,.34,80)},teeth:(c,o,k)=>{for(let i=0;i<4;i++){puff(c,o,k+i*.2,.09,700,300,.9,1);tock(c,o,k+i*.2,520,.35)}},knock:(c,o,k)=>{grunt(c,o,k,.2,110);grunt(c,o,k+.25,.28,135)}},
- alien:{scream:(c,o,t)=>{beep(c,o,t,240,2400,.36,.28,'sine');warble(c,o,t+.38)},eye:(c,o,k)=>warble(c,o,k,.4,1200,2600),nose:(c,o,k)=>{for(let i=0;i<7;i++)beep(c,o,k+.1+i*.075,260+R()*300,900+R()*900,.07,.5,'sine')},teeth:(c,o,k)=>{for(let i=0;i<8;i++)beep(c,o,k+i*.09,i%2?1900:1300,i%2?1500:1700,.06,.3,'triangle')},knock:(c,o,k)=>{beep(c,o,k,700,180,.22,.6,'sine');beep(c,o,k+.2,300,1100,.25,.4,'sine')}},
- robot:{scream:(c,o,t)=>{for(let i=0;i<4;i++)beep(c,o,t+i*.09,440*2**(i/3),440*2**(i/3),.07,.22);glitch(c,o,t+.38)},eye:(c,o,k)=>{beep(c,o,k,220,220,.13,.35);beep(c,o,k+.17,165,160,.28,.35)},nose:(c,o,k)=>{beep(c,o,k+.05,880,880,.10,.3);beep(c,o,k+.17,1175,1175,.10,.3);beep(c,o,k+.29,1760,1760,.22,.3)},teeth:(c,o,k)=>chatter(c,o,k,2600,12),knock:(c,o,k)=>clang(c,o,k,.42)}};
+ skull:{scream:(c,o,t)=>{puff(c,o,t,.36,500,2400,.5,1.5);scream(c,o,t+.38,2.7,1.28)},eye:(c,o,k)=>{scream(c,o,k,.30,1.5);tock(c,o,k+.34,900,.5)},nose:(c,o,k)=>{puff(c,o,k,.26,900,2600,.3);puff(c,o,k+.28,.40,2600,500,1.6,.7)},teeth:(c,o,k)=>chatter(c,o,k,1500),knock:(c,o,k)=>{tock(c,o,k,430,1.1);tock(c,o,k+.13,360,.7)},remind:(c,o,k)=>alarm(k,(t,j)=>{tock(c,o,t,1500,.5);beepRing(c,o,t,j%2?2093:1760,.55,.24);beepRing(c,o,t,j%2?5274:4435,.1,.1)})},
+ pig:{scream:(c,o,t)=>{grunt(c,o,t,.17,95);grunt(c,o,t+.19,.17,120);squeal(c,o,t+.38)},eye:(c,o,k)=>squeal(c,o,k,.42,1),nose:(c,o,k)=>{puff(c,o,k,.24,500,1300,.6,2);grunt(c,o,k+.28,.34,80)},teeth:(c,o,k)=>{for(let i=0;i<4;i++){puff(c,o,k+i*.2,.09,700,300,.9,1);tock(c,o,k+i*.2,520,.35)}},knock:(c,o,k)=>{grunt(c,o,k,.2,110);grunt(c,o,k+.25,.28,135)},remind:(c,o,k)=>{const q=soft(c,o,.45);alarm(k,t=>squeal(c,q,t,.115,1))}},
+ alien:{scream:(c,o,t)=>{beep(c,o,t,240,2400,.36,.28,'sine');warble(c,o,t+.38)},eye:(c,o,k)=>warble(c,o,k,.4,1200,2600),nose:(c,o,k)=>{for(let i=0;i<7;i++)beep(c,o,k+.1+i*.075,260+R()*300,900+R()*900,.07,.5,'sine')},teeth:(c,o,k)=>{for(let i=0;i<8;i++)beep(c,o,k+i*.09,i%2?1900:1300,i%2?1500:1700,.06,.3,'triangle')},knock:(c,o,k)=>{beep(c,o,k,700,180,.22,.6,'sine');beep(c,o,k+.2,300,1100,.25,.4,'sine')},remind:(c,o,k)=>alarm(k,(t,j)=>beep(c,o,t,j%2?1100:800,j%2?1900:1500,.1,.32,'sine'))},
+ robot:{scream:(c,o,t)=>{for(let i=0;i<4;i++)beep(c,o,t+i*.09,440*2**(i/3),440*2**(i/3),.07,.22);glitch(c,o,t+.38)},eye:(c,o,k)=>{beep(c,o,k,220,220,.13,.35);beep(c,o,k+.17,165,160,.28,.35)},nose:(c,o,k)=>{beep(c,o,k+.05,880,880,.10,.3);beep(c,o,k+.17,1175,1175,.10,.3);beep(c,o,k+.29,1760,1760,.22,.3)},teeth:(c,o,k)=>chatter(c,o,k,2600,12),knock:(c,o,k)=>clang(c,o,k,.42),remind:(c,o,k)=>alarm(k,t=>beep(c,o,t,1568,1568,.085,.32))}};
 const wake=()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!AC){AC=new A();AC.onstatechange=hint;master=chain(AC,loud())}if(AC.state!=='running')AC.resume().then(hint,()=>{})};
 const play=f=>{if(!AC||!loud())return;const q=performance.now(),go=()=>f(AC,master.bus,AC.currentTime+.01);if(AC.state==='running')go();else AC.resume().then(()=>{if(performance.now()-q<900)go()},()=>{})};
 const hint=()=>{note.textContent=AC&&AC.state==='running'?'':'Click it once so your browser lets it scream out loud.'};
@@ -142,8 +145,9 @@ vec3 shade(vec3 alb,vec3 n,vec3 p,float ao,float rough,float metal,vec3 sss){vec
  vec3 f0=mix(vec3(.04),alb,metal),F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
  return alb*dif*(1.-metal)+env(reflect(-v,n),rough)*F*mix(.12,1.,ao)*(1.+metal*.6);}
 `;
-const VBONE=HEAD+`layout(location=0)in vec3 pos;layout(location=1)in vec3 nor;layout(location=2)in vec2 mat;uniform mat4 vp,m;out vec3 P,N,R;out vec2 M;
-void main(){vec4 w=m*vec4(pos,1);P=w.xyz;N=nor;R=pos;M=mat;gl_Position=vp*w;}`;
+const VBONE=HEAD+`layout(location=0)in vec3 pos;layout(location=1)in vec3 nor;layout(location=2)in vec2 mat;uniform mat4 vp,m,mj;uniform float pull;out vec3 P,N,R;out vec2 M;
+void main(){float k=pull*smoothstep(0.,.17,-.155-.145*pos.x-pos.y)*smoothstep(-.10,.40,pos.z)*(1.-smoothstep(.50,.92,abs(pos.x)));vec4 w=mix(m*vec4(pos,1),mj*vec4(pos,1),k); // the alien's chin follows its jaw
+ P=w.xyz;N=nor;R=pos;M=mat;gl_Position=vp*w;}`;
 const FBONE=HEAD+`in vec3 P,N,R;in vec2 M;uniform mat4 m;uniform float jawed,who;uniform vec3 cavC,cavR;out vec4 o;`+LIB+`
 float aa;float S(float d){return smoothstep(aa,-aa,d);}
 const vec3 PINK=vec3(.86,.045,.26),GOLDY=vec3(1.,.50,.015),TEAL=vec3(.0,.42,.40),BLUE=vec3(.025,.12,.52),VIO=vec3(.30,.045,.46),LEAF=vec3(.12,.42,.06),ORNG=vec3(.92,.17,.01);
@@ -186,6 +190,8 @@ vec3 paint(vec3 c){vec3 p=vec3(abs(R.x),R.yz);vec2 u;
   c=dot1(c,p.zy-vec2(.33,-.93),.018,PINK);c=dot1(c,p.zy-vec2(.25,-.90),.015,TEAL);c=dot1(c,p.zy-vec2(.18,-.86),.012,GOLDY);c=heart(c,p.zy-vec2(.05,-.66),.075,PINK,vec3(1.,.35,.45));}
  return c;}
 float speck(vec3 p,float k){vec3 i=floor(p),f=fract(p);float d=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),q=i+g;float s=h1(q+5.);if(s>k)continue;d=min(d,length(g+vec3(h1(q),h1(q+19.7),h1(q+41.3))-f)-.12-.30*h1(q+3.));}return d;}
+float smx(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return max(a,b)+h*h*k*.25;}
+float grin(vec3 p){float u=(p.x+.01)/.53,v=p.y+.155+.145*p.x;return smx(v,(length(vec2(u,v/.45))-1.)*.44,.07);}
 vec3 others(vec3 n){float ao=M.y,ax=abs(R.x);vec3 p=vec3(ax,R.yz),v=normalize(eye-P),c;float fr=pow(1.-clamp(dot(n,v),0.,1.),2.5);
  float in_=smoothstep(1.06,.98,length((R-cavC)/cavR));vec3 mouth=vec3(.20,.012,.035);
  if(who<1.5){ // pig
@@ -198,12 +204,26 @@ vec3 others(vec3 n){float ao=M.y,ax=abs(R.x);vec3 p=vec3(ax,R.yz),v=normalize(ey
   a*=mix(vec3(.62,.24,.30),vec3(1.),smoothstep(.05,.7,ao));a=mix(a,mouth,in_);
   c=shade(a,n,P,ao*.85+.15,mix(.42,.25,in_),0.,vec3(.55,.28,.28))+vec3(1.,.55,.50)*fr*.22*ao;
  }else if(who<2.5){ // alien
-  float f=fbm(R*3.);vec3 a=mix(vec3(.06,.46,.12),vec3(.30,.78,.12),f*.9+.25*R.y);
-  float sp=min(speck(R*4.6,.5),speck(R*9.+7.,.35)+.05);a=mix(a,vec3(.015,.24,.20),smoothstep(.02,-.02,sp)*smoothstep(-.1,.55,R.y+.45*(1.-smoothstep(.2,.7,R.z)))*.85);
-  a=mix(a,vec3(.62,.92,.32),smoothstep(-.2,-.75,R.y)*.55);
-  a=mix(a,vec3(.01,.09,.05),smoothstep(.024,.014,length((p.xy-vec2(.055,-.335))*vec2(1.,.45)))*step(.3,R.z));
-  a*=mix(vec3(.18,.32,.40),vec3(1.),smoothstep(.05,.7,ao));a=mix(a,vec3(.16,.01,.15),in_);
-  c=shade(a,n,P,ao*.85+.15,.18,0.,vec3(.30,.55,.30));c+=(.5+.5*cos(6.283*(fr*1.2+f*.6+vec3(.0,.33,.67))))*fr*.40;
+  float f=fbm(R*3.);vec3 a;const vec3 PLUM=vec3(.46,.12,.26),LINE=vec3(.012,.004,.008);float rough=.36;
+  if(M.x<.5){ // skin
+   a=mix(vec3(.80,.34,.040),vec3(.90,.45,.065),f*.7+.25*R.y+.2);
+   float side=smoothstep(.44,.70,ax+.16*max(-R.y-.35,0.)-.25*step(.75,R.y))+smoothstep(.05,.45,-R.z);
+   float sp=min(speck(R*vec3(4.4,3.2,4.4)+11.,.80),speck(R*7.5+4.,.50)+.03);a=mix(a,PLUM,smoothstep(.03,-.03,sp)*clamp(side,0.,1.)*.95*(1.-smoothstep(.80,1.0,R.y)));
+   a=mix(a,PLUM,smoothstep(.12,.02,length((R-vec3(-1.03,.24,.04))*vec3(1.2,1.,1.))-.02)*.7);a=mix(a,PLUM,smoothstep(.12,.02,length((R-vec3(-1.08,-.15,.04))*vec3(1.2,1.,1.))-.02)*.7);
+   if(R.z>.0){vec3 D[9]=vec3[9](vec3(.075,.615,.062),vec3(.155,.665,.050),vec3(.145,.530,.034),vec3(.105,.450,.020),vec3(.055,.310,.024),vec3(.052,.150,.018),vec3(.275,.770,.045),vec3(.350,.840,.022),vec3(.205,.735,.030));for(int i=0;i<9;i++)a=mix(a,PLUM,S(length((R.xy-D[i].xy)*vec2(.85,1.1))-D[i].z)*.8);}
+   vec3 cl=vec3(-.365,.235,.45),cr=vec3(.455,.235,.45),rl=vec3(.300,.300,.27),rr=rl;float eL=length((R-cl)/rl),eR=length((R-cr)/rr);
+   if(R.z>.1){a=mix(a,vec3(.88,.27,.035),smoothstep(1.30,1.16,eR)*.75);a=mix(a,vec3(.88,.27,.035),smoothstep(1.34,1.16,eL)*.35);
+    a=mix(a,vec3(.91,.30,.045),smoothstep(1.27,1.235,eL)*smoothstep(.426,.436,R.y)); // the sleepy lid
+    a=mix(a,LINE,smoothstep(1.066,1.050,min(eL,eR)));a=mix(a,LINE,smoothstep(1.18,1.16,eL)*smoothstep(.454,.444,R.y)*smoothstep(.405,.420,R.y));}
+   float g=grin(R);if(R.z>.02){a=mix(a,LINE,smoothstep(.026,.021,g));a=mix(a,vec3(.085,.007,.010),smoothstep(.012,.006,g));}
+   float smile=min(abs(length((R.xy-vec2(-.50,-.18))*vec2(1.,.8))-.155)+9.*step(-.56,R.x),abs(length((R.xy-vec2(.48,-.32))*vec2(1.,.8))-.150)+9.*step(R.x,.56));if(R.z>.1)a=mix(a,vec3(.52,.17,.02),smoothstep(.013,.004,smile)*smoothstep(-.34,-.24,R.y)*smoothstep(-.02,-.08,R.y)*.8); // smile creases
+   a=mix(a,vec3(.45,.13,.02),smoothstep(.032,.022,min(length(R.xy-vec2(-.03,.02)),length(R.xy-vec2(.13,.012))))*step(.3,R.z));
+   if(R.y>.95){float q=min(abs(R.x-.60+.35*(R.y-1.07)),abs(R.x-.80+.10*(R.y-1.19)));a=mix(a,vec3(.42,.17,.02),smoothstep(.010,.004,q)*.7);} // creases in the feeler
+  }else if(M.x<9.5){a=mix(vec3(.070,.060,.28),vec3(.26,.13,.52),smoothstep(-.4,.9,n.y+.6*n.x)+.15*f);rough=.32;} // hair
+  else if(M.x<10.5){a=vec3(.17,.035,.055);rough=.5;} // brows
+  else a=vec3(.62,.33,.035); // the ball's holder
+  a*=mix(M.x<.5?vec3(.55,.26,.22):vec3(.40,.34,.44),vec3(1.),smoothstep(.05,.75,ao));
+  c=shade(a,n,P,ao*.85+.15,rough,0.,M.x<.5?vec3(.50,.28,.18):vec3(.22))+a*fr*.30*ao;
  }else{ // robot, printed tin
   vec3 a=vec3(.0,.40,.42);float wear=fbm(R*11.)*.6+noise(R*46.)*.4;
   if(jawed<.5){
@@ -223,7 +243,7 @@ vec3 others(vec3 n){float ao=M.y,ax=abs(R.x);vec3 p=vec3(ax,R.yz),v=normalize(ey
 void main(){vec3 n=normalize(N),c;float ao=M.y;aa=max(length(fwidth(R))*.55,.0012);
  n=normalize(mat3(m)*n);
  if(M.x>3.5&&M.x<8.5){ // shared parts: glass eyes, glowing bulbs, bare metal, red enamel
-  if(M.x<4.5)c=shade(vec3(.010,.006,.014),n,P,ao,.05,0.,vec3(0.));
+  if(M.x<4.5)c=who>1.5&&who<2.5?shade(vec3(.80,.77,.74),n,P,mix(1.,ao,.6),.16,0.,vec3(.25)):shade(vec3(.010,.006,.014),n,P,ao,.05,0.,vec3(0.)); // the alien's eyes are white, with the time for pupils
   else if(M.x<5.5)c=mix(hueA,hueB,.5+.5*sin(time*2.))*(1.1+1.2*rage)+shade(vec3(.2),n,P,ao,.1,0.,vec3(.3))*.3;
   else if(M.x<6.5)c=shade(vec3(.80,.78,.74),n,P,ao,.26,.9,vec3(0.));
   else c=shade(vec3(.86,.13,.02),n,P,ao,.2,0.,vec3(.1));
@@ -249,14 +269,14 @@ void main(){float s=q.x,a=q.y;vec3 p=at(s,a),d=at(min(s+.02,1.),a)-at(max(s-.02,
 const FTONG=HEAD+`in vec3 P,N;in vec2 Q;uniform vec3 tcol;out vec4 o;`+LIB+`void main(){vec3 n=normalize(N);if(dot(n,eye-P)<0.)n=-n;float b=noise(vec3(Q.x*60.,Q.y*16.,1.));
  vec3 a=mix(tcol*.42,tcol,b*.35+.65*smoothstep(-.2,.9,sin(Q.y)));o=vec4(shade(a,n,P,.25+.75*smoothstep(.15,.6,Q.x),.16,0.,vec3(.4,.1,.1)),1);}`;
 const VEYE=HEAD+`layout(location=0)in vec2 q;uniform mat4 vp;uniform vec3 at,rx,ry,rz;out vec2 uv;void main(){uv=q*.5+.5;gl_Position=vp*vec4(at+rx*q.x+ry*q.y-rz*dot(q,q),1);}`;
-const FEYE=HEAD+`in vec2 uv;out vec4 o;uniform sampler2D tx;uniform float time,rage,seed;uniform vec3 hue;
+const FEYE=HEAD+`in vec2 uv;out vec4 o;uniform sampler2D tx;uniform float time,rage,seed,ink;uniform vec3 hue;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 void main(){vec2 u=uv;u.y=1.-u.y;float k=.010+.05*rage;u.x+=(ns(vec2(uv.y*7.,time*2.6+seed))-.5)*k;u.y+=(ns(vec2(uv.x*9.,time*2.+seed+9.))-.5)*k;
  float a=texture(tx,u).a,g=0.;for(int i=0;i<10;i++){float t=float(i)*.6283;g+=texture(tx,u+vec2(cos(t),sin(t))*.035).a;}g*=.1;
  float up=0.;for(int i=1;i<6;i++)up+=texture(tx,u+vec2((ns(vec2(uv.x*14.,uv.y*5.-time*3.))-.5)*.07,float(i)*.035)).a*(1.-float(i)*.16)*ns(vec2(uv.x*17.+seed,uv.y*9.-time*4.5));
  float fl=.90+.10*ns(vec2(time*6.,seed));vec2 e=smoothstep(vec2(0),vec2(.12),min(uv,1.-uv));
  vec3 c=(hue+.10*a)*a*(1.55+rage*.7)*fl+hue*(g*.22+up*.16)*(1.+rage*1.3)*e.x*e.y;
- o=vec4(c,a);}`;
+ o=ink>.5?vec4(mix(vec3(.010,.004,.014),vec3(.50,.0,.015),rage),a):vec4(c,a);}`;
 const VFULL=HEAD+`out vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,1,1);}`;
 const FBACK=HEAD+`in vec2 uv;out vec4 o;uniform vec2 res,mid;uniform float time,rage,since;uniform vec3 wA,wB,wC,hueA,hueB;
 void main(){vec2 p=(uv-mid)*vec2(res.x/res.y,1.);float r=length(p),a=atan(p.x,p.y);
@@ -344,8 +364,32 @@ const pigF=(x,y,z)=>{let d=ell(x,y,z,[0,.12,-.05],[.98,.88,.88]);d=smin(d,ell(x,
  d=smin(d,cone(x,y,z,[.20,.47,.76],[.50,.45,.64],.045,.035),.09);return smax(d,-ell(x,y,z,[.36,.22,.70],[.262,.272,.20]),.05)};
 const pigS=split(pigF,-.50,.16,-.18,[0,-.50,.30],[.46,.19,.38]),pigE=(X,y,z)=>ell(Math.abs(X),y,z,[.36,.22,.67],[.25,.26,.17]);
 const pigEar=(x,y,z)=>{const a=x-.70,b=y-.90,c=z-.10,C=Math.cos(.55),S=Math.sin(.55),u=a*C-b*S,v=a*S+b*C,bend=c+.55*Math.max(v,0)**2*3-.10;const w=.27*(1-.55*ss(-.1,.36,v));let d=ell(u,v,bend,[0,.02,0],[w,.36,.085]);return smax(d,-ell(u,v,bend,[0,.02,.10],[w*.70,.27,.085]),.03)*.8};
-const alF=(x,y,z)=>{let d=ell(x,y,z,[0,.38,-.08],[.94,.80,.88]);d=smin(d,ell(x,y,z,[0,-.28,.10],[.50,.60,.50]),.34);d=smin(d,ell(x,y,z,[0,-.30,.52],[.10,.13,.09]),.10);return smin(d,cone(x,y,z,[.40,.98,0],[.62,1.24,.06],.055,.035),.08)};
-const alS=split(alF,-.62,.30,-.05,[0,-.62,.20],[.32,.15,.29]),alE=(X,y,z)=>{const x=Math.abs(X)-.385,b=y-.01,C=Math.cos(.42),S=Math.sin(.42);return ell(x*C+b*S,-x*S+b*C,z,[0,0,.52],[.335,.235,.235])},alB=(X,y,z)=>Math.hypot(Math.abs(X)-.65,y-1.28,z-.07)-.095;
+// alien: lopsided on purpose. Two big eyes, one with a sleepy lid, a grin, a feeler, knobs and a tuft of hair.
+// Its skin is one piece: the shader pulls everything below the grin down when the mouth opens. GRIN is written out again there, as grin()
+const aL=[-.365,.235,.45],aLr=[.300,.300,.27],aR=[.455,.235,.45],aRr=aLr;
+const chain_=(x,y,z,P,k)=>{let d=9;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];d=smin(d,cone(x,y,z,a,b,a[3],b[3]),k)}return d};
+const bend=(P,n=4)=>{const o=[];for(let i=0;i<P.length-1;i++){const p=[P[Math.max(i-1,0)],P[i],P[i+1],P[Math.min(i+2,P.length-1)]];for(let j=0;j<n;j++){const s=j/n;o.push(p[1].map((b,k)=>b+.5*s*(p[2][k]-p[0][k]+s*(2*p[0][k]-5*b+4*p[2][k]-p[3][k]+s*(3*(b-p[2][k])+p[3][k]-p[0][k])))))}}o.push(P[P.length-1]);return o}; // a smooth line through points of [x, y, z, thickness]
+const FEEL=bend([[.36,.50,-.04,.30],[.50,.84,-.02,.130],[.62,1.08,0,.086],[.77,1.21,.02,.068],[.93,1.17,.04,.060],[1.02,1.00,.05,.058]]);
+const grin=(x,y,z)=>{const u=(x+.01)/.53,v=y+.155+.145*x;return smax(smax(v,(Math.hypot(u,v/.45)-1)*.44,.07),.10-z,.08)};
+const alBody=(x,y,z)=>{let d=ell(x,y,z,[0,.17,-.04],[.84,.72,.76]);d=smin(d,ell(x,y,z,[.10,-.20,.04],[.84,.46,.70]),.20);d=smin(d,ell(x,y,z,[0,-.47,.14],[.60,.34,.56]),.20); // head, cheeks, chin
+ return x>0&&y>.2?smin(d,chain_(x,y,z,FEEL,.02),.16):d}; // feeler
+const onto=(x,y)=>{let z=1.2;for(let i=0;i<200;i++){const d=alBody(x,y,z);if(d<.002)break;z-=Math.max(d*.6,.002)}return z}; // how far forward the face is at a point
+const alSkin=(x,y,z)=>{let d=alBody(x,y,z);
+ if(x<-.55)for(const[a,b,c,e,r]of[[-.80,.17,-1.00,.23,.098],[-.82,-.13,-1.05,-.15,.104],[-.76,-.36,-.90,-.45,.084]])d=smin(d,cone(x,y,z,[a,b,.02],[c,e,.04],r*.62,r),.10);
+ if(z>.05){for(const[c,r]of[[aL,aLr],[aR,aRr]])d=smin(d,ell(x,y,z,c,[r[0]+.045,r[1]+.045,r[2]-.05]),.10);
+  d=smin(d,smax(ell(x,y,z,aL,[aLr[0]+.045,aLr[1]+.045,aLr[2]+.055]),.452-y,.025),.015); // the sleepy lid
+  d=smax(d,-grin(x,y,z),.03);
+  d=smax(d,-(Math.hypot(x+.03,y-.02,z-aNose)-.020),.012);d=smax(d,-(Math.hypot(x-.13,y-.012,z-aNose)-.020),.012)}
+ return d};
+const aNose=onto(.05,.015);
+const alEyes=(x,y,z)=>Math.min(ell(x,y,z,aL,aLr),ell(x,y,z,aR,aRr));
+const TUFT=[[[.02,.60,-.04,.10],[.10,.84,-.04,.165],[.06,1.05,-.02,.160],[-.08,1.21,.02,.110],[-.18,1.24,.04,.060]],[[-.08,.62,-.14,.10],[-.28,.84,-.12,.140],[-.52,.92,-.08,.130],[-.72,.86,-.04,.095],[-.84,.77,0,.055]],
+ [[0,.62,.22,.09],[-.16,.78,.26,.130],[-.36,.80,.28,.130],[-.53,.71,.28,.095],[-.63,.58,.28,.050]],[[-.40,.56,-.06,.08],[-.60,.66,-.02,.110],[-.77,.60,.02,.095],[-.87,.48,.05,.070],[-.91,.39,.06,.045]]].map(P=>bend(P.map(([x,y,z,r])=>[x,y+.13,z,r])));
+const alHair=(x,y,z)=>{let d=9;for(const P of TUFT)d=Math.min(d,chain_(x,y,z,P,.02));return d};
+const alBrows=(()=>{const mk=P=>bend(P).map(([x,y,,r])=>[x,y,onto(x,y)+.012,r]),a=mk([[-.610,.540,0,.014],[-.51,.630,0,.038],[-.37,.675,0,.046],[-.21,.650,0,.034]]),b=mk([[.29,.655,0,.030],[.39,.715,0,.042],[.51,.690,0,.036],[.60,.605,0,.012]]);return(x,y,z)=>Math.min(chain_(x,y,z,a,.01),chain_(x,y,z,b,.01))})();
+const alTeeth=(()=>{const T=[[-.315,.082,.165],[-.065,.112,.150],[.170,.098,.110]].map(([x,w,l])=>[x,-.155-.145*x+.02,onto(x,-.21)-.075,w,l]);return(x,y,z)=>{let d=9;for(const[a,b,c,w,l]of T)d=Math.min(d,smax(ell(x,y,z,[a,b,c],[w,l+.02,.055]),y-b-.02,.02));return d}})();
+const alBall=(x,y,z)=>Math.hypot(x-1.05,y-.80,z-.06)-.150,alCup=(x,y,z)=>smin(smax(ell(x,y,z,[1.045,.865,.058],[.170,.115,.170]),.850-y,.03),cone(x,y,z,[1.03,.99,.05],[1.04,.92,.056],.060,.075),.04);
+
 const roF=(X,y,z)=>{const x=Math.abs(X);let d=rbox(x,y,z,[0,.17,0],[.78,.665,.62],.17);d=smin(d,rbox(x,y,z,[.335,.17,.61],[.285,.285,.055],.05),.03);const e=rbox(x,y,z,[.335,.17,.68],[.235,.235,.20],.08);d=smax(d,-e,.02);return smax(d,-ell(x,y,z,[0,-.52,.16],[.50,.18,.40]),.02)};
 const roJ=(X,y,z)=>{const x=Math.abs(X);return smax(rbox(x,y,z,[0,-.715,.06],[.60,.195,.545],.10),-ell(x,y,z,[0,-.52,.16],[.50,.20,.40]),.02)};
 const roM=(X,y,z)=>{const x=Math.abs(X);let d=cone(x,y,z,[0,.82,0],[0,1.10,0],.028,.022);d=Math.min(d,disc(Math.hypot(y-.17,z),x-.82,.10,.13,.03),disc(Math.hypot(x,z),y-.85,.045,.16,.03));for(let i=0;i<3;i++)d=Math.min(d,Math.hypot(Math.hypot(x,z)-.055,y-.93-i*.055)-.018);return d};
@@ -363,11 +407,13 @@ const AV={
   zones:[['nose',[0,-.17,1.04],.32,.24],['teeth',[0,-.52,.72],.44,.12],['jaw',[0,-.72,.5],.46,.18],['bone',[0,.12,.1],1,.92],['bone',[.68,.95,.1],.3,.34],['bone',[-.68,.95,.1],.3,.34]],er:[.25,.26],
   jobs:[part(pigS.head,[-1.04,-.90,-1.0],[1.04,1.06,1.14],.0205,0),part(pigS.jaw,[-.95,-.95,-.32],[.95,-.30,.92],.0170,0,'jaw'),part(pigE,[-.66,-.08,.46],[.66,.52,.88],.0165,4),
    part(pigEar,[.28,.44,-.36],[1.14,1.34,.34],.0165,9,'earR'),part((x,y,z)=>pigEar(-x,y,z),[-1.14,.44,-.36],[-.28,1.34,.34],.0165,9,'earL'),part(row(true,.33,.30,.31,-.475,.105,.055,3),[-.4,-.56,.2],[.4,-.40,.68],.0095,1),part(row(false,.30,.30,.29,-.545,.095,.058,2),[-.36,-.63,.3],[.36,-.47,.66],.0095,1,'jaw')]},
- alien:{name:'Alien clock',who:2,scale:.90,hinge:[0,-.56,-.04],eye:[.385,.01,.762],num:.200,curve:.06,face:1,drop:.62,tilt:.42,cav:[[0,-.62,.20],[.32,.15,.29]],tongue:[[0,.20,-.04],.78,[.42,.10,.80]],mouth:[0,-.66,.50],nose:[0,-.33,.66],brow:[0,.95,.45],
-  hue:[[.45,1,.06],[.05,.85,1]],amb:[.26,.20,.52],rim:[.55,.35,1],wall:[[.075,.022,.25],[.13,.040,.38],[.02,.010,.10]],css:['#4a1f94','#150833','#a8f03c'],pal:pal([.25,.80,.02],[.12,.55,.02],[.45,1,.10],[.05,.70,.55],[.70,1,.25]),
-  zones:[['nose',[0,-.33,.6],.11,.12],['teeth',[0,-.62,.5],.30,.10],['jaw',[0,-.78,.35],.34,.13],['bone',[0,.38,0],.98,.84],['bone',[0,-.35,.2],.52,.55],['bone',[.6,1.2,0],.2,.2],['bone',[-.6,1.2,0],.2,.2]],er:[.33,.25],
-  jobs:[part(alS.head,[-1.0,-1.0,-1.02],[1.0,1.34,.90],.0205,0),part(alS.jaw,[-.60,-1.0,-.20],[.60,-.42,.72],.0145,0,'jaw'),part(alE,[-.76,-.32,.24],[.76,.34,.80],.0165,4),part(alB,[-.78,1.14,-.06],[.78,1.42,.20],.0165,5),
-   part(row(true,.23,.20,.22,-.600,.060,.050,5,.055),[-.3,-.68,.12],[.3,-.52,.50],.0075,1),part(row(false,.21,.20,.20,-.640,.058,.046,4,.050),[-.3,-.72,.12],[.3,-.56,.50],.0075,1,'jaw')]},
+ alien:{name:'Alien clock',who:2,scale:.91,hinge:[0,-.22,-.10],eye:[.41,.225,.735],num:.216,curve:.05,face:1,drop:.40,tilt:0,ink:1,cav:[[0,9,0],[1,1,1]],
+  eyes:[{at:[-.406,.222,.752],num:.205,er:[.30,.30]},{at:[.486,.228,.752],num:.205,er:[.30,.30]}],lamps:[[1.045,.80,.20],[1.045,.80,.20]],
+  tongue:[[-.08,.345,.05],1.28,[.95,.20,.18]],mouth:[0,-.45,.70],nose:[.05,.02,.80],brow:[0,.9,.45],
+  hue:[[.04,.95,.78],[.10,.85,.95]],amb:[.30,.30,.44],rim:[.75,.50,1],wall:[[.010,.17,.20],[.020,.27,.29],[.004,.06,.09]],css:['#14808a','#062a33','#ffb52e'],pal:pal([.05,.75,.65],[.45,.14,.55],[1,.55,.08],[.20,.08,.45],[.80,.95,.35]),
+  zones:[['nose',[.05,.015,.78],.13,.08],['teeth',[0,-.36,.70],.54,.22],['jaw',[0,-.70,.45],.50,.16],['bone',[0,.10,0],.94,.78],['bone',[-.92,-.10,0],.24,.44],['bone',[-.40,.86,0],.54,.40],['bone',[.78,1.02,0],.42,.36]],er:[.30,.28],
+  jobs:[part(alSkin,[-1.20,-.94,-.86],[1.14,1.34,.98],.0205,0,'soft'),part(alEyes,[-.72,-.12,.14],[.82,.58,.78],.0165,4),part(alHair,[-1.0,.44,-.32],[.30,1.48,.46],.0185,9,'head',both(alHair,alBody)),part(alBrows,[-.68,.46,-.1],[.66,.82,.84],.0130,10),
+   part(alTeeth,[-.44,-.40,.40],[.32,-.02,.84],.0110,1),part(alBall,[.88,.64,-.10],[1.22,.98,.24],.0150,5),part(alCup,[.84,.80,-.14],[1.24,1.08,.26],.0130,11)]},
  robot:{name:'Robot clock',who:3,scale:.94,hinge:[0,-.54,-.40],eye:[.335,.17,.555],num:.205,curve:0,face:1,drop:.40,tilt:0,cav:[[0,-.52,.16],[.50,.19,.40]],tongue:null,mouth:[0,-.55,.60],nose:[0,-.115,.72],brow:[0,.80,.45],
   hue:[[1,.62,.05],[.10,1,.45]],amb:[.55,.36,.26],rim:[1,.70,.35],wall:[[.72,.17,.015],[.88,.28,.025],[.42,.05,.01]],css:['#e2741c','#4a1608','#ffd84a'],pal:pal([1,.75,.1],[1,.45,.02],[1,.95,.6],[1,.60,.05],[1,.9,.3]),
   zones:[['nose',[0,-.115,.7],.13,.13],['teeth',[0,-.54,.6],.5,.10],['jaw',[0,-.73,.5],.58,.18],['bone',[0,.17,.1],.86,.70],['bone',[.92,.17,0],.2,.28],['bone',[-.92,.17,0],.2,.28],['bone',[0,1.1,0],.2,.28]],er:[.24,.24],
@@ -398,6 +444,7 @@ const empty=gl.createVertexArray(),full=()=>{gl.bindVertexArray(empty);gl.drawAr
 
 
 /* ---------- state and drawing ---------- */
+const eyeOf=(G,i)=>G.eyes?G.eyes[i]:{at:[(i?1:-1)*G.eye[0],G.eye[1],G.eye[2]],num:G.num,er:G.er}; // 0 shows the hour, 1 the minutes
 let mini=false;const st={yaw:0,pitch:0,vy:0,vp:0,roll:0,vr:0,gy:0,gp:0,jaw:0,sq:[1,1],sqv:[0,0],scream:-1e9,chat:-1e9,puff:-1e9,puffAt:[0,0,0],puffKind:1,nip:-1e9,angry:0};
 let VP=null,ROOT=null,JAW=null;
 const xf=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
@@ -408,22 +455,24 @@ const render=t=>{size();const s=t-st.scream,a=ss(.36,.50,s)*(1-ss(2.75,3.3,s)),i
  const jaw=.0+.018*Math.sin(t*1.3)+chat+nip+a*((A?A.drop:.6)+.05*Math.sin(t*41)*amp)-inh*.03;
  const j=k=>Math.sin(t*k)*a*amp;
  const yaw=st.yaw+j(37)*.07,pitch=st.pitch-a*.24+inh*.16+j(43)*.03+.02*Math.sin(t*.8)*amp,roll=st.roll+j(31)*.09+.015*Math.sin(t*.6)*amp;
- if(!A)return;const G=A,HINGE=G.hinge,EYE=G.eye,z0=G.scale;
+ if(!A)return;const G=A,HINGE=G.hinge,z0=G.scale;
  ROOT=mul(trans(j(53)*.05,.02*Math.sin(t*1.1)*amp+a*.02+j(47)*.04,(a*(mini?.12:.75)-inh*.35)*amp),mul(axis([0,1,0],yaw),mul(axis([1,0,0],pitch),mul(axis([0,0,1],roll),trans(0,z0<1?-.05:0,0,z0)))));
  JAW=mul(ROOT,mul(trans(...HINGE),mul(axis([1,0,0],jaw),trans(-HINGE[0],-HINGE[1],-HINGE[2]))));
  VP=mul(persp(.5,asp,.1,40),look(e,tg));
- const la=xf(ROOT,[-EYE[0],EYE[1],EYE[2]]),lb=xf(ROOT,EYE);
+ const[la,lb]=(G.lamps||[eyeOf(G,0).at,eyeOf(G,1).at]).map(p=>xf(ROOT,p));
  const m=toPx([0,-.15,0]),U={vp:VP,who:G.who,cavC:G.cav[0],cavR:G.cav[1],hueA:G.hue[0],hueB:G.hue[1],amb:G.amb,rimC:G.rim,wA:G.wall[0],wB:G.wall[1],wC:G.wall[2],eye:e,time:t,rage:a,lampA:la,lampB:lb,res:[W,H],since:s,mid:[m[0]/cv.clientWidth,1-m[1]/cv.clientHeight]};
  gl.bindFramebuffer(gl.FRAMEBUFFER,F.ms);gl.viewport(0,0,W,H);gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  if(!mini){use(pBack,U);full()}
  gl.enable(gl.DEPTH_TEST);
  {const flap=sd=>mul(ROOT,mul(trans(sd*.52,.72,0),mul(axis([0,0,1],sd*(.05*Math.sin(t*1.7+sd)*amp-a*(.25+.45*Math.sin(t*33+sd)*amp)+st.vr*.05*sd)),trans(-sd*.52,-.72,0))));
-  use(pBone,U);for(const q of G.parts){use(pBone,{m:q.on==='jaw'?JAW:q.on==='earL'?flap(-1):q.on==='earR'?flap(1):ROOT,jawed:q.on==='jaw'?1:0});drawMesh(q.m)}
+  use(pBone,U);for(const q of G.parts){use(pBone,{mj:JAW,pull:q.on==='soft'?1:0,m:q.on==='jaw'?JAW:q.on==='earL'?flap(-1):q.on==='earR'?flap(1):ROOT,jawed:q.on==='jaw'?1:0});drawMesh(q.m)}
   if(G.tongue){use(pTong,{...U,m:JAW,ext:a,wag:a*amp,tpos:G.tongue[0],tsize:G.tongue[1],tcol:G.tongue[2]});drawMesh(tongue)}
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);
-  for(let i=0;i<2;i++){const sd=i?1:-1,blink=1-Math.exp(-(((t%5.3-2.6)/.055)**2))*.95*(1-a),k=G.num*z0*(1+a*(G.curve?.12:.24)+j(29+i*7)*.12)*ss(.1,.5,Math.cos(yaw)),sq=clamp(st.sq[i],.08,1.5);
-   const at=xf(ROOT,[sd*EYE[0]+clamp(st.gy*.10,-.035,.035)*(G.curve?.6:1),EYE[1]-.006+clamp(-st.gp*.10,-.03,.03),EYE[2]+a*(G.curve?.02:.10)]),dir=v=>{const q=xf(ROOT,v),o=xf(ROOT,[0,0,0]);return norm(sub(q,o))},tl=G.tilt*.45*sd,rx=G.face?dir([Math.cos(tl),Math.sin(tl),0]):xf(axis([0,1,0],yaw*.45),[1,0,0]),ry=G.face?dir([-Math.sin(tl),Math.cos(tl),0]):[0,1,0],rz=G.face?dir([0,0,1]):[0,0,1];
-   gl.bindTexture(gl.TEXTURE_2D,face[i].t);use(pEye,{vp:VP,time:t,rage:a,seed:i*5.,hue:G.hue[i],at,rx:rx.map(v=>v*k),ry:ry.map(v=>v*k*blink*sq),rz:rz.map(v=>v*G.curve*z0)});drawMesh(quad)}
+  gl.enable(gl.BLEND);if(G.ink)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);else gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);
+  for(let i=0;i<2;i++){const sd=i?1:-1,{at:E,num}=eyeOf(G,i),blink=1-Math.exp(-(((t%5.3-2.6)/.055)**2))*.95*(1-a),k=num*z0*(1+a*(G.curve?.12:.24)+j(29+i*7)*.12)*ss(.1,.5,Math.cos(yaw)),sq=clamp(st.sq[i],.08,1.5);
+   // ink stays in the middle of the white as the head turns; light may drift toward what it looks at
+   const[ox,oy]=G.ink?[-.17*Math.sin(yaw),.19*Math.sin(pitch)]:[clamp(st.gy*.10,-.035,.035)*(G.curve?.6:1),clamp(-st.gp*.10,-.03,.03)];
+   const at=xf(ROOT,[E[0]+ox,E[1]-.006+oy,E[2]+a*(G.curve?.02:.10)]),dir=v=>{const q=xf(ROOT,v),o=xf(ROOT,[0,0,0]);return norm(sub(q,o))},tl=G.tilt*.45*sd,rx=G.face?dir([Math.cos(tl),Math.sin(tl),0]):xf(axis([0,1,0],yaw*.45),[1,0,0]),ry=G.face?dir([-Math.sin(tl),Math.cos(tl),0]):[0,1,0],rz=G.face?dir([0,0,1]):[0,0,1];
+   gl.bindTexture(gl.TEXTURE_2D,face[i].t);use(pEye,{vp:VP,time:t,rage:a,seed:i*5.,ink:G.ink||0,hue:G.hue[i],at,rx:rx.map(v=>v*k),ry:ry.map(v=>v*k*blink*sq),rz:rz.map(v=>v*G.curve*z0)});drawMesh(quad)}
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(spit.a);
   if(s>.4&&s<4.2){use(pSpit,{vp:VP,at:xf(JAW,G.mouth),t:s-.42,px:H,kind:0});gl.uniform3fv(pSpit.u['pal[0]'],G.pal);gl.drawArrays(gl.POINTS,0,spit.n)}
   if(t-st.puff<1.4){use(pSpit,{vp:VP,at:st.puffAt,t:t-st.puff,px:H,kind:st.puffKind});gl.drawArrays(gl.POINTS,0,spit.n/3|0)}}
@@ -437,7 +486,7 @@ const render=t=>{size();const s=t-st.scream,a=ss(.36,.50,s)*(1-ss(2.75,3.3,s)),i
 const T=()=>performance.now()/1000;
 let did=()=>{}; // boot() points this at the packaged app's history
 const shriek=(why='asked')=>{if(T()-st.scream<3.4)return;did(why);st.scream=T();st.angry=0;play(SOUND[wanted].scream)};
-const zoneAt=(x,y)=>{if(!ROOT||!A)return null;const u=Math.abs(toPx([.1,-.1,.6])[0]-toPx([-.1,-.1,.6])[0])/.2;let best=null,b=1;for(const[n,p,rx,ry]of[['hour',[-A.eye[0],A.eye[1],A.eye[2]],...A.er],['minute',A.eye,...A.er],...A.zones]){const q=toPx(p),d=Math.hypot((x-q[0])/rx/u,(y-q[1])/ry/u);if(d<b&&(n!=='bone'||!best)){b=n==='bone'?1:d;best=n}}return best};
+const zoneAt=(x,y)=>{if(!ROOT||!A)return null;const u=Math.abs(toPx([.1,-.1,.6])[0]-toPx([-.1,-.1,.6])[0])/.2;let best=null,b=1;for(const[n,p,rx,ry]of[['hour',eyeOf(A,0).at,...eyeOf(A,0).er],['minute',eyeOf(A,1).at,...eyeOf(A,1).er],...A.zones]){const q=toPx(p),d=Math.hypot((x-q[0])/rx/u,(y-q[1])/ry/u);if(d<b&&(n!=='bone'||!best)){b=n==='bone'?1:d;best=n}}return best};
 const poke=(z,x,y)=>{const t=T();if(t-st.scream<3.3)return;const dx=x/cv.clientWidth-.5,dy=y/cv.clientHeight-.4;st.angry+=1;
  if(st.angry>=6)return shriek('cross'); // it has had enough
  did({hour:'hour',minute:'minute',nose:'nose',teeth:'mouth',jaw:'mouth'}[z]||'head');
@@ -487,10 +536,16 @@ const boot=async()=>{const D=await window.claude?.use?.('desktop');if(!D)return;
  const pos=store.get('pos',null),shows=await D.screen.getAllDisplays().catch(()=>[]),fits=pos&&shows.some(({workArea:a})=>pos.x+60>a.x&&pos.x+60<a.x+a.width&&pos.y+60>a.y&&pos.y+60<a.y+a.height);
  await(fits?D.window.setBounds({...pos,...dims(wide)}):D.window.place({anchor:'bottom_right',margin:12,...dims(wide)})).catch(()=>{});await bounds();
  let sizing=false,todo=0;const resize=async w=>{wide=Math.round(clamp(w,140,640));store.set('w',wide);todo=1;if(sizing||!B)return;sizing=true;while(todo){todo=0;const n=dims(wide),t={x:Math.round(B.x+(B.width-n.width)/2),y:Math.round(B.y+(B.height-n.height)/2),...n};await D.window.setBounds(t).catch(()=>{});B=t}sizing=false;await bounds();keep();tray()};
+ // to the same spot on the next screen, counting from the left
+ let screens=shows.length;const hop=async()=>{const all=(await D.screen.getAllDisplays()).map(d=>d.workArea).sort((p,q)=>p.x-q.x||p.y-q.y);await bounds();if(!B||all.length<2)return;
+  const cx=B.x+B.width/2,cy=B.y+B.height/2,far=a=>Math.hypot(cx-clamp(cx,a.x,a.x+a.width),cy-clamp(cy,a.y,a.y+a.height)),i=all.reduce((k,a,n)=>far(a)<far(all[k])?n:k,0),a=all[i],b=all[(i+1)%all.length],n=dims(wide);
+  const spot=(at,from,room,to,space,size)=>Math.round(to+clamp((at-from)/Math.max(1,room-size),0,1)*Math.max(0,space-size));
+  await D.window.setBounds({x:spot(B.x,a.x,a.width,b.x,b.width,n.width),y:spot(B.y,a.y,a.height,b.y,b.height,n.height),...n});await bounds();keep()};
  const radio=(label,on,f)=>({label,type:'radio',checked:on,click:()=>{f();tray()}});
  const items=()=>[{label:'Character',submenu:[...who.options].map(o=>radio(o.textContent,o.value===wanted,()=>{const other=o.value!==wanted;wear(o.value);if(other)did('wear')}))},{label:'Scream now',click:()=>{wake();setTimeout(shriek,60)}},{label:'Scream',submenu:[...every.options].map(o=>radio(o.textContent,o.value===every.value,()=>setEvery(o.value)))},{label:'Volume',submenu:[['Mute',0],['Low',25],['Medium',60],['Loud',100]].map(([l,v])=>radio(l,+vol.value===v,()=>{vol.value=v;vol.oninput()}))},{label:'Size',submenu:Object.entries(SIZES).map(([n,w])=>radio(n,wide===w,()=>resize(w)))},
-  {label:'24-hour',type:'checkbox',checked:h24.checked,click:()=>{h24.checked=!h24.checked;h24.onchange();tray()}},{label:'Back to the corner',click:async()=>{await D.window.place({anchor:'bottom_right',margin:12,...dims(wide)}).catch(()=>{});await bounds();keep()}}];
+  {label:'24-hour',type:'checkbox',checked:h24.checked,click:()=>{h24.checked=!h24.checked;h24.onchange();tray()}},{label:'Back to the corner',click:async()=>{await D.window.place({anchor:'bottom_right',margin:12,...dims(wide)}).catch(()=>{});await bounds();keep()}},...(screens>1?[{label:screens>2?'Move to the next screen':'Move to the other screen',click:()=>hop().catch(()=>{})}]:[])];
  const tray=()=>D.tray.set({icon:img,iconIsTemplate:false,toolTip:'Skull clock',menu:items()}).catch(()=>{});if(await D.permissions.state('menu-bar').catch(()=>'')==='granted')tray();
+ setInterval(async()=>{const n=(await D.screen.getAllDisplays().catch(()=>null))?.length;if(n&&n!==screens){screens=n;tray()}},2000); // a screen was plugged in or out
  cv.addEventListener('contextmenu',e=>{e.preventDefault();D.Menu.popup(items()).catch(()=>{})});
  let m=null,busy=false;const move=async()=>{if(busy)return;busy=true;while(m&&m.want){const w=m.want;m.want=null;await D.window.setBounds(w).catch(()=>{})}busy=false};
  cv.addEventListener('pointerdown',e=>{if(!e.button&&B)m={sx:e.screenX,sy:e.screenY,x:B.x,y:B.y,moved:false,want:null}});
@@ -505,7 +560,7 @@ const boot=async()=>{const D=await window.claude?.use?.('desktop');if(!D)return;
 boot().catch(console.error);
 
 /* handle for inspecting single frames and sound */
-window.skull={st,render,poke,shriek,zoneAt,chain,ready:()=>!!A&&!!A.parts,avatar:k=>wear(k),AV,SOUND,current:()=>A&&A.name,halt:()=>{stop=true},sound:()=>AC&&AC.state,setMini:v=>{mini=v}};
+window.skull={st,render,poke,shriek,chime:()=>{st.chat=T();play(SOUND[wanted].remind)},zoneAt,chain,ready:()=>!!A&&!!A.parts,avatar:k=>wear(k),AV,SOUND,current:()=>A&&A.name,halt:()=>{stop=true},sound:()=>AC&&AC.state,setMini:v=>{mini=v}};
 requestAnimationFrame(frame);
 // sculpt a character the first time it is chosen, a piece at a time, then swap it in
 const who=$('who');let building=0;

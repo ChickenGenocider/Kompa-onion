@@ -32,6 +32,14 @@ button:hover{background:#ffc531}
 #tip{margin:0 0 8px;font-size:13px;line-height:1.4}
 label{display:block;margin-top:8px;font-size:13px;font-weight:600}
 textarea{display:block;width:100%;margin-top:2px;padding:5px 8px;font:inherit;font-weight:400;font-size:14px;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px;resize:none;overflow-wrap:anywhere}
+#form input:not([type=radio]){display:block;width:100%;margin-top:2px;padding:5px 8px;font:inherit;font-weight:400;font-size:14px;color:inherit;background:#fff;border:2px solid #8d6a90;border-radius:8px}
+#form #when{width:auto}
+fieldset{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;padding:0;border:0}
+legend{padding:0;font-size:13px;font-weight:600}
+fieldset label{display:flex;align-items:center;gap:6px;margin:0;min-height:28px;font-weight:400;font-size:14px;cursor:pointer}
+fieldset input{width:16px;height:16px;margin:0;accent-color:#a3125a}
+#form{flex:none}
+.form footer{justify-content:flex-end}
 #ways{display:flex;gap:6px;margin-right:auto}
 #told{margin:8px 0 0;font-size:13px;line-height:1.4;font-weight:600;color:#a3125a}
 [hidden]{display:none!important}
@@ -40,6 +48,8 @@ textarea{display:block;width:100%;margin-top:2px;padding:5px 8px;font:inherit;fo
 <body>
 <main id="box"><h1 id="title"></h1><p id="text" role="status" tabindex="0"></p>
 <div id="check" hidden><p id="tip"></p><div id="fields"></div></div>
+<form id="form" hidden><label id="at">At what time?<input id="when" type="time"></label><label>What should I remind you about?<input id="what" maxlength="200" autocomplete="off"></label>
+<fieldset><legend>Repeat</legend><label><input type="radio" name="again" value="" checked>Once</label><label><input type="radio" name="again" value="yes"><span id="often"></span></label></fieldset></form>
 <div id="offers" hidden></div><p id="told" role="status" hidden></p>
 <footer><span id="ways"></span><span id="who"></span><span id="acts"></span><button id="copy" type="button">Copy</button><button id="back" type="button">Back</button><button id="close" type="button">Close</button></footer></main>
 <script>
@@ -83,9 +93,10 @@ const check = (o, i) => {
   $('back').focus();
 };
 const view = (name, title) => {
-  const c = name === 'check';
+  const c = name === 'check', f = state === 'form';
+  $('form').hidden = !f;
   $('title').textContent = title;
-  $('text').hidden = c; $('check').hidden = !c; $('ways').hidden = !c; $('back').hidden = !c; $('close').hidden = c || !!answer.ask;
+  $('text').hidden = c || f; $('check').hidden = !c; $('ways').hidden = !c; $('back').hidden = !c; $('close').hidden = c || !!answer.ask;
   $('who').hidden = c;
   $('offers').hidden = c || !answer.offers.length;
   $('copy').hidden = c || state !== 'done';
@@ -111,11 +122,25 @@ helper.on('say', m => {
   }));
   $('fields').replaceChildren();
   $('copy').textContent = 'Copy';
-  $('close').textContent = m.state === 'busy' ? 'Stop' : 'Close';
+  $('close').textContent = { busy: 'Stop', form: 'Cancel' }[m.state] || 'Close';
+  if (m.form) {
+    $('form').reset();
+    $('at').hidden = !m.form.time;
+    $('often').textContent = m.form.again;
+    const set = button('Set', () => {});
+    set.type = 'submit';
+    set.setAttribute('form', 'form');
+    $('acts').replaceChildren(set);
+  }
   view('answer', m.title); // a question has its own way to say no, so it has no Close button
   $('text').scrollTop = 0;
-  size();
+  size().then(() => { if (m.form && m === answer) $(m.form.time ? 'when' : 'what').focus(); });
 });
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const m = answer;
+  try { await helper.call('form', { text: $('what').value, time: $('when').value, again: !!$('form').elements.again.value }); } catch (err) { if (m === answer) { tell(err.message); size(); } }
+};
 $('back').onclick = back;
 $('copy').onclick = () => helper.call('copy', $('text').textContent).then(() => { $('copy').textContent = 'Copied'; });
 $('close').onclick = close;
