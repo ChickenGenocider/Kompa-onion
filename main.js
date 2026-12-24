@@ -5,6 +5,7 @@ const helper = require('./helper');
 const history = require('./history');
 const journal = require('./journal');
 const nosy = require('./nosy');
+const reminders = require('./reminders');
 
 let win = null, tray = null, trayItems = [];
 const mac = process.platform === 'darwin';
@@ -34,7 +35,7 @@ const drawTray = () => {
     click: item => { app.setLoginItemSettings({ ...login, openAtLogin: item.checked }); drawTray(); },
   });
   own.push({ label: 'Quit', click: () => app.quit() });
-  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
+  tray.setContextMenu(Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(trayItems), ...own]));
 };
 
 const calls = {
@@ -50,7 +51,7 @@ const calls = {
   show: () => win.show(),
   did: history.did,
   tray: items => { trayItems = items; drawTray(); },
-  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
+  popup: items => Menu.buildFromTemplate([...helper.menu(), ...history.menu(), ...reminders.menu(), ...nosy.menu(), { type: 'separator' }, ...build(items), { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]).popup({ window: win }),
 };
 ipcMain.handle('skull', (e, name, arg) => {
   if (!win || e.sender !== win.webContents || !Object.hasOwn(calls, name)) return null;
@@ -70,10 +71,22 @@ const forNosy = {
   changed: () => drawTray(),
 };
 
+const forReminders = {
+  folder: () => app.getPath('userData'),
+  awake: () => !!win?.isVisible(),
+  ask: form => helper.ask(form),
+  remark: m => helper.remark(m),
+  holds: m => helper.holds(m),
+  drop: m => helper.drop(m),
+  chime: () => page('window.skull.chime(); 0').catch(() => {}),
+  changed: () => drawTray(),
+};
+
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
   history.start();
   helper.start(() => win, drawTray);
+  reminders.start(forReminders);
   win = new BrowserWindow({
     width: 300, height: 396, show: false,
     frame: false, transparent: true, hasShadow: false, resizable: false,

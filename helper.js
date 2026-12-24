@@ -168,8 +168,9 @@ const lock = w => {
   w.webContents.on('will-navigate', e => e.preventDefault());
 };
 const BUBBLE = 340;
-let page = null, chatter = null, fading = 0;
+let page = null, chatter = null, fading = 0, form = null;
 const say = async m => {
+  form = null;
   if (m.state !== 'remark') { clearTimeout(fading); chatter = null; bubble?.setContentProtection(false); }
   if (!bubble) {
     bubble = new BrowserWindow({ width: BUBBLE, height: 120, show: false, frame: false, backgroundColor: '#fff6ec', resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: web }); // not see-through: Windows can fail to draw a see-through window after hiding it
@@ -186,7 +187,7 @@ const say = async m => {
 };
 // A remark from the character itself. An answer from the AI always comes first, so this says no while one is showing.
 const remark = async m => {
-  if (running || bubble?.isVisible() || !companion()?.isVisible()) return false;
+  if (running || (bubble?.isVisible() && !(m.over && chatter)) || !companion()?.isVisible()) return false; // a reminder may replace a joke
   chatter = m;
   const words = { state: 'remark', title: m.title, text: m.text, who: m.who, ask: !!m.stay, actions: m.actions.map(a => a.label) };
   await say(words);
@@ -203,12 +204,22 @@ const remark = async m => {
   if (!m.stay) fading = setTimeout(fade, 5000 + m.text.length * 70);
   return true;
 };
+const holds = m => chatter === m && !!bubble?.isVisible();
+const drop = m => { if (chatter === m) { chatter = null; bubble?.hide(); } };
+// Asks the person to type something. save() gets what they filled in, and returns what to tell them or throws what is wrong.
+const askPerson = async ({ title, time, again, save }) => {
+  running?.abort(); // an answer on its way would wipe out what is being typed
+  await say({ state: 'form', title, text: '', who: '', form: { time, again } });
+  form = save;
+  bubble?.setContentProtection(true); // like the reminder itself, not for people the screen is shared with
+};
 // Beside the character, on whichever side has room.
 const fit = height => {
   const c = companion().getBounds(), a = screen.getDisplayMatching(c).workArea, h = Math.min(Math.max(80, Math.round(height)), a.height - 24, 480);
   const x = c.x - BUBBLE >= a.x ? c.x - BUBBLE : Math.min(c.x + c.width, a.x + a.width - BUBBLE);
   bubble.setBounds({ x, y: Math.max(a.y + 12, Math.min(c.y + 20, a.y + a.height - h - 12)), width: BUBBLE, height: h });
-  if (!bubble.isVisible()) bubble.showInactive(); // do not steal the keyboard from what they are doing
+  if (form) { bubble.show(); bubble.focus(); } // they asked to type here
+  else if (!bubble.isVisible()) bubble.showInactive(); // do not steal the keyboard from what they are doing
 };
 const openSettings = () => {
   if (settings) {
@@ -229,6 +240,11 @@ const forBubble = {
   stop: () => { running?.abort(); bubble.hide(); },
   hide: () => { const m = chatter; chatter = null; bubble.hide(); m?.closed?.(); }, // leaves a question that is still being answered alone
   go,
+  form: async f => {
+    if (!form) throw new Error('That is no longer here. Choose it in the menu again.');
+    const text = await form(f);
+    await say({ state: 'note', title: 'Reminder set', text, who: 'Kept on this computer' });
+  },
   act: i => { const a = chatter?.actions[i]; if (!a) return; chatter = null; bubble.hide(); a.run(); },
 };
 const forSettings = {
@@ -258,7 +274,7 @@ const use = async id => {
 };
 
 module.exports = {
-  look, say, remark,
+  look, say, remark, holds, drop, ask: askPerson,
   start: (getCompanion, onChange) => { companion = getCompanion; changed = onChange; },
   menu: () => [
     ...Object.entries(JOBS).map(([id, j]) => ({ label: j.label, click: () => run(id) })),

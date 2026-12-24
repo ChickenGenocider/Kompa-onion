@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Next up
-1. **Try version 1.5.1 for real:** the buttons under an answer with a real AI, Gmail, Excel and Google Sheets, then models on the same computer, saving, history and the nosy character.
+1. **Try version 1.6.0 for real:** reminders over a normal day, the buttons under an answer with a real AI, Gmail, Excel and Google Sheets, then models on the same computer, saving, history and the nosy character.
 2. **Choose the app's name.** Kompa is the working favourite, but it is not decided, and nobody has checked whether it is free to use. Before renaming, read the note about the data folder in `CLAUDE.md`.
 3. **A public download page** on GitHub Releases, so people can download the apps without an account.
 

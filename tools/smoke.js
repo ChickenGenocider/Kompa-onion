@@ -208,6 +208,58 @@ const nosy = async () => {
   other?.kill();
 };
 
+// Sets reminders the way a person would, makes them due, and answers them.
+const reminding = async () => {
+  const { rules } = require(path.join(root, 'reminders')), skull = win('Screaming skull clock');
+  const item = label => menu.find(i => i.label === 'Reminders').submenu.find(i => i.label?.includes(label));
+  const kept = () => JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'reminders.json'), 'utf8'));
+  const page = code => js(win('Answer'), code), press = label => page(`[...document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent === ${JSON.stringify(label)}).click()`);
+  const showing = (state, words) => until(`the bubble as ${state} saying ${words}`, async () => win('Answer')?.isVisible() && page(`document.getElementById('box').className === '${state}' && document.body.innerText.includes(${JSON.stringify(words)})`));
+  const due = text => rules.answer(kept().find(r => r.text === text).id, r => ({ ...r, at: Date.now() - 1 }));
+  await js(skull, `window.rings = 0; for (const s of Object.values(skull.SOUND)) { const f = s.remind; s.remind = (...a) => { window.rings++; f(...a); }; } 0`);
+  const rings = n => until(`${n} little alarms`, async () => await js(skull, 'window.rings') === n);
+
+  item('In 45 minutes…').click();
+  await showing('form', 'Every 45 minutes');
+  await until('the note field ready for typing', () => page(`document.activeElement.id === 'what'`));
+  await page(`document.getElementById('what').value = 'Drink water'; document.querySelector('[name=again][value=yes]').click()`);
+  await closeUp('reminder-form');
+  await press('Set');
+  await showing('note', 'every 45 minutes');
+  if (!item('Every 45 min  Drink water')) throw new Error('The menu does not list the reminder');
+  item('At a time…').click();
+  await showing('form', 'At what time?');
+  await page(`document.getElementById('what').value = 'Call the bank'; 0`);
+  await press('Set');
+  await showing('form', 'Choose a time first.');
+  await closeUp('reminder-time');
+  await page(`document.getElementById('when').value = '09:00'; 0`);
+  await press('Set');
+  await showing('note', 'I will remind you');
+
+  due('Drink water');
+  await showing('remark', 'Drink water');
+  await rings(1);
+  await closeUp('reminder-due');
+  pick('Summarise my screen'); // an answer pushes it aside, and it comes back afterwards without a second alarm
+  await answer('done');
+  await wait(1500);
+  await answer('done');
+  await press('Close');
+  await showing('remark', 'Drink water');
+  await rings(1);
+  await press('Done');
+  if (kept().find(r => r.text === 'Drink water').at < Date.now() + 44 * 60e3) throw new Error('It does not repeat');
+  due('Call the bank');
+  await showing('remark', 'Call the bank');
+  await rings(2);
+  await press('Done');
+  item('Drink water').click();
+  await until('no reminders left', () => kept().length === 0);
+  win('Answer').hide();
+  log('reminders come, wait their turn, repeat and go');
+};
+
 // Moves the character from outside, as Windows does when a screen is unplugged, and checks that it still looks towards the mouse.
 const gaze = async () => {
   const w = win('Screaming skull clock'), start = w.getBounds(), a = screen.getPrimaryDisplay().workArea, real = screen.getCursorScreenPoint;
@@ -220,6 +272,25 @@ const gaze = async () => {
   } finally { screen.getCursorScreenPoint = real; w.setBounds(start); }
 };
 
+// Pretends that the screen is two smaller ones, and checks the menu entry that moves the character between them.
+const hop = async () => {
+  const w = win('Screaming skull clock'), start = w.getBounds(), a = screen.getPrimaryDisplay().workArea, real = screen.getAllDisplays, half = Math.floor(a.width / 2);
+  const entry = () => menu.find(i => i.label === 'Move to the other screen');
+  const on = async side => {
+    await until(`the character on the ${side ? 'right' : 'left'} screen, at its own size`, () => { const b = w.getBounds(); return (b.x + b.width / 2 > a.x + half) === !!side && Math.abs(b.width - start.width) < 2 && Math.abs(b.height - start.height) < 2; }); // a scaled screen can round by one
+    await until('the new place being remembered', async () => { const p = await js(w, `JSON.parse(localStorage.getItem('skull.pos'))`), b = w.getBounds(); return p?.x === b.x && p.y === b.y; });
+  };
+  try {
+    if (real.call(screen).length === 1 && entry()) throw new Error('It offers another screen, but there is only one');
+    screen.getAllDisplays = () => [0, 1].map(i => ({ workArea: { ...a, x: a.x + i * half, width: half } }));
+    w.setBounds({ ...start, x: a.x + a.width - start.width - 10 });
+    await until('the menu entry for the other screen', entry);
+    await wait(300);
+    for (const side of [0, 1]) { entry().click(); await on(side); }
+    log('moves between screens and remembers it');
+  } finally { screen.getAllDisplays = real; w.setBounds(start); }
+};
+
 require(path.join(root, 'main'));
 app.whenReady().then(async () => {
   const srv = http.createServer((q, r) => q.resume().on('end', () => r.end(JSON.stringify({ choices: [{ message: { content: reply } }] }))));
@@ -227,6 +298,7 @@ app.whenReady().then(async () => {
   await until('the character', () => win('Screaming skull clock')?.isVisible());
   await wait(4000);
   await gaze();
+  await hop();
   pick('Summarise my screen');
   await setUp({ service: 'claude', key: 'not-a-real-key' });
   pick('Summarise my screen');
@@ -245,6 +317,7 @@ app.whenReady().then(async () => {
   await buttons();
   await nosy();
   await saving();
+  await reminding();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
   pick('Summarise my screen');
   log('picture stuck, at first:', await answer('busy'));

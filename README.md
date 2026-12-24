@@ -20,7 +20,17 @@ The app is not signed with a paid certificate, so both systems warn about it.
 
 ## Using it
 Drag to move, scroll to resize, right-click for character, scream timing, volume and size.
-The tray or menu bar icon has "Start with this computer" and "Quit".
+With more than one screen, "Move to the other screen" in the same menu takes it across, and it opens there next time. The tray or menu bar icon has this too, in case you cannot see the character.
+The tray or menu bar icon also has "Start with this computer" and "Quit".
+
+### Reminders
+Right-click > Reminders, and choose 10, 20, 45 or 90 minutes, or "At a time…". Type a note, and choose whether it repeats.
+- When it is due, the character rings like a little alarm clock, in its own voice, and shows your note until you answer: "Done", "In 10 minutes", or "Stop repeating".
+- A repeating one counts from when you choose "Done", so they do not pile up while you are away. "Every day" keeps its time.
+- The app has to be running. If it was closed, it shows the reminder when it next opens and says when it was due.
+- If you are reading an answer from the AI, you hear the sound at once and see the note when you close the answer.
+- To cancel one, click it in the Reminders menu. Mute also silences reminders, but the note still shows.
+- Notes are kept in an ordinary, unencrypted file on your computer until you are done with them. They are never sent to the AI.
 
 ### The nosy character
 Soon after it starts, it asks whether it may be nosy. If you say yes, it notices which app you are in, for how long, and when you come back from a break, and jokes about it. Each character has its own jokes.
