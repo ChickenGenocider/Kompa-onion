@@ -1,6 +1,7 @@
 // Checks when the nosy character speaks and what it says, with a pretend clock. Run: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs'), os = require('os'), path = require('path');
 const { rules } = require('../nosy');
 const { KINDS, LINES } = require('../jokes');
 const { fresh, follow, decide, spoken, word, length, nice, kind, eye, PRIVATE, SYSTEM } = rules;
@@ -81,6 +82,25 @@ test('plain words', () => {
   assert.deepEqual([25, 58, 90, 120, 150, 3000].map(m => length(m * MIN)), ['25 minutes', 'an hour', 'an hour and a half', '2 hours', '2 and a half hours', 'more than a day']);
   assert.deepEqual(['winword', 'ms-teams', 'some_tool'].map(nice), ['Word', 'Teams', 'Some Tool']);
   assert.deepEqual(['chrome', 'google chrome', 'code', 'ms-teams', 'mystery'].map(kind), ['browser', 'browser', 'code', 'chat', 'other']);
+});
+test('the first question comes back until it is answered', { skip: !['win32', 'darwin'].includes(process.platform) }, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const nosy = require('../nosy'), folder = fs.mkdtempSync(path.join(os.tmpdir(), 'nosy-')), asked = [];
+  let free = true; // like the bubble: a question is only shown when nothing else is
+  const later = async ms => { t.mock.timers.tick(ms); for (let i = 0; i < 20; i++) await new Promise(setImmediate); };
+  nosy.start({ folder: () => folder, idle: () => 0, who: async () => 'dog', name: () => 'Dog', log() {}, changed() {}, remark: async m => { if (free) asked.push(m); return free; } });
+  await later(20e3);
+  assert.equal(asked.length, 1);
+  free = false; // an answer from the AI takes its place
+  await later(30e3);
+  assert.equal(asked.length, 1);
+  free = true;
+  await later(30e3);
+  assert.equal(asked.length, 2);
+  asked[1].actions.find(a => a.label === 'No thanks').run();
+  await later(300e3);
+  assert.equal(asked.length, 2);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(folder, 'nosy.json'), 'utf8')).on, false);
 });
 test('can really look on this computer', { skip: !['win32', 'darwin'].includes(process.platform) }, async () => {
   const seen = await eye()();

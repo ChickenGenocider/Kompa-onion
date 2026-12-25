@@ -102,6 +102,7 @@ The owner asked what could be better about the characters, and chose all six sug
 - **Numbers stay inside the eyes** when the head turns far, and stay whole.
 - **Problem:** without a graphics card it used 1.2 processor cores after a joke. **Cause:** talking kept it moving. **Fixed:** there it talks for 4 seconds at most and blinks half as often. At rest it uses about 0.05 to 0.45 of a core, depending on blinking and what else the computer is doing.
 - **Problem:** without a graphics card it could take over half a second to react. **Fixed:** it no longer waits for its next picture.
+- **Problem:** the Windows build failed, because the question "May I be nosy?" never came. **Cause:** an answer from the AI that arrived while the question was up made it disappear until the next start. This was so before 1.8.0 too. **Fixed:** it comes back until there is a reply.
 - Drawing one picture takes up to about a third longer than in 1.7.0, depending on the character.
 - In version 1.8.0.
 
