@@ -365,7 +365,6 @@ app.whenReady().then(async () => {
   await gaze();
   await hop();
   await settings();
-  await moods();
   await recover();
   pick('Summarise my screen');
   await setUp({ service: 'claude', key: 'not-a-real-key' });
@@ -384,6 +383,7 @@ app.whenReady().then(async () => {
   await painted('again');
   await buttons();
   await nosy();
+  await moods(); // after the nosy question: it speaks then, and stays awake for 20 seconds after speaking
   await saving();
   await reminding();
   desktopCapturer.getSources = () => new Promise(() => {}); // a computer where taking the picture never finishes
