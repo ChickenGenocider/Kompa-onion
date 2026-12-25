@@ -148,18 +148,21 @@ vec3 shade(vec3 alb,vec3 n,vec3 p,float ao,float rough,float metal,vec3 sss){vec
 `;
 // the dog's face, in both kinds of shader. Its mouth is modelled open: LIP is the edge of the upper lip, MAW how deep the hole goes, and chew() slides the lower lip along the chin up to the upper one, and a little behind it. All three are written out again in the script
 const DOG=`
-float LIP(float x){x=abs(x);return -.425+.008*exp(-x*x/.0040)+.20*pow(x/.44,2.2);}
-float GAP(float x){float s=1.-x*x/.1936;return s>0.?max(LIP(x)+.215+.52*sqrt(s),0.):0.;}
-float MAW(vec2 p){float a=p.y-LIP(p.x),b=(length(vec2(p.x/.44,(p.y+.215)/.52))-1.)*.45,h=max(.05-abs(a-b),0.)/.05;return max(a,b)+h*h*.0125;}
+const vec3 EU=vec3(.417,.8957,-.1544),EN=vec3(.5516,-.1143,.8262),EW=vec3(-.7224,.4297,.5418); // an ear's own axes: to the tip, to the front, and to the middle of the head
+float LIP(float x){x=abs(x);return -.405+.008*exp(-x*x/.0040)+.135*pow(x/.46,2.2);}
+float GAP(float x){float s=1.-x*x/.2116;return s>0.?max(LIP(x)+.27+.42*sqrt(s),0.):0.;}
+float MAW(vec2 p){float a=p.y-LIP(p.x),b=(length(vec2(p.x/.46,(p.y+.27)/.42))-1.)*.45,h=max(.05-abs(a-b),0.)/.05;return max(a,b)+h*h*.0125;}
 float DOME(float t){return sqrt(.5*(t+sqrt(t*t+.06)));}
 float CHIN(vec2 p){float a=-.05+.84*DOME(1.-p.x*p.x/.9216-(p.y+.05)*(p.y+.05)/.7744),b=.10+.86*DOME(1.-p.x*p.x/.6084-(p.y+.42)*(p.y+.42)/.2304),h=max(.2-abs(a-b),0.)/.2;return max(a,b)+h*h*.05;}
-float JUT(float x){x=abs(x);return .035+.155*smoothstep(0.,.34,x)-.19*smoothstep(.385,.44,x);} // how far the lower lip comes forward to meet the upper one
+float JUT(float x){x=abs(x);return .070+.155*smoothstep(0.,.34,x)-.225*smoothstep(.42,.50,x);} // how far the lower lip comes forward to meet the upper one
 vec3 chew(vec3 p,float o){o=o*1.12-.12;float push=0.,jx=p.x,u=LIP(p.x),g=GAP(p.x),y=p.y,f=smoothstep(-.25,.10,p.z);
- if(y<min(u,-.215)){vec2 q=vec2(p.x/.44,(y+.215)/.52);float r=length(q);
+ if(y<min(u,-.27)){vec2 q=vec2(p.x/.46,(y+.27)/.42);float r=length(q);
   if(r<1.){push=smoothstep(.3,.9,(u-y)/max(g,.001))*smoothstep(.30,.06,CHIN(p.xy)-p.z);y=y>u-g?u-(u-y)*o:y+g*(1.-o);} // the hole: only the lip itself comes forward, not what is behind it
   else{float s=max(-q.y,0.)/r;float k=clamp((r-1.)/mix(1.15,.50,s*s),0.,1.);k=1.-k*(1.5-.5*k*k);y+=GAP(p.x/r)*(1.-o)*k;push=k*k;jx=p.x/r;}
   push*=smoothstep(0.,.25,-q.y);} // the skin round it follows the nearest bit of the edge
  y=mix(p.y,y,f);return vec3(p.x,y-.05*o*f*smoothstep(-.15,-.60,p.y)*(1.-smoothstep(.40,.92,abs(p.x))),p.z+f*(CHIN(vec2(p.x,y))-CHIN(p.xy)+push*mix(JUT(jx),-.13,o)));}
+// an ear, flat: how far inside its outline a point is (below 0), and how far in front of it
+vec2 EAR(vec3 p){p=vec3(abs(p.x),p.yz)-vec3(.66,.32,-.17);float s=dot(p,EU),a=dot(p,EW),b=.13*max(1.-pow((s-.50)/.94,2.),0.),i=a*.915+(s-1.44)*.404-b,o=-a*.935+(s-1.44)*.355-b,h=max(.18-abs(i-o),0.)/.18;return vec2(max(i,o)+h*h*.045,dot(p,EN));}
 vec3 comb(vec3 p,float part){return part>10.5?normalize(vec3(p.x*1.6+.5,1.1,.2)):part>8.5?normalize(vec3(p.x*.35,-1.,.15)):normalize(vec3(p.x*1.25,(p.y+.05)*.9-.42,-.35));} // which way the fur lies
 `;
 const VBONE=HEAD+`layout(location=0)in vec3 pos;layout(location=1)in vec3 nor;layout(location=2)in vec2 mat;
@@ -225,21 +228,20 @@ vec3 fur(){vec3 d=comb(Q,M.x);return Q-d*dot(Q,d)*.90;} // squeezed along the ha
 vec3 others(vec3 n){float ao=M.y,ax=abs(R.x);vec3 p=vec3(ax,R.yz),v=normalize(eye-P),c;float fr=pow(1.-clamp(dot(n,v),0.,1.),2.5);
  float in_=smoothstep(1.06,.98,length((R-cavC)/cavR));vec3 mouth=vec3(.20,.012,.035);
  if(who<1.5){ // dog, with a smooth finish and only a hint of hairs
-  const vec3 CREAM=vec3(.73,.495,.325),TAN=vec3(.41,.108,.022),BROWN=vec3(.27,.066,.018),LINE=vec3(.018,.006,.008);vec3 a=CREAM,q=fur();float s=(noise(q*58.)*.5+noise(q*120.+7.)*.5-.5)*smoothstep(.016,.004,aa),g=9.;
-  if(M.x<.5){float w=(noise(q*30.)-.5)*.035; // skin
-   float side=max(.50-abs(Q.x)+.10*smoothstep(.5,.9,Q.y)+.02*sin(Q.y*9.),-.27-Q.y+.03*sin(Q.x*15.+Q.z*13.)); // the sides and the back
-   float e=side;if(Q.z>-.05){float wave=-.13+.030*cos(Q.x*12.+Q.z*6.+.6)-Q.y;side=max(.60-abs(Q.x),wave);
-    e=Q.x<0.?min(min(length((Q.xy-vec2(-.52,.27))/vec2(.41,Q.y>.27?.80:.43))-1.,(length(Q.xy-vec2(-.64,-.12))-.130)*2.),side):min(min(length((Q.xy-vec2(.88,.34))/vec2(.60,Q.y>.34?.62:.50))-1.,(length(Q.xy-vec2(.72,-.10))-.115)*2.),side);}
-   e=max(e,max((Q.z-.80)*1.5,Q.z>0.?min(.34-abs(Q.x),.05-Q.y):-1.));a=mix(a,TAN,smoothstep(.014,-.014,e+w)); // never on the muzzle
-   float eye_=length((vec3(ax,R.yz)-vec3(.39,.19,.55))/vec3(.298,.298,.28));if(R.z>.52)a=mix(a,LINE,smoothstep(1.095,1.070,eye_));
+  const vec3 CREAM=vec3(.82,.415,.215),TAN=vec3(.46,.091,.008),LINE=vec3(.018,.006,.008);vec3 a=CREAM,q=fur();float s=(noise(q*58.)*.5+noise(q*120.+7.)*.5-.5)*smoothstep(.016,.004,aa),g=9.;
+  if(M.x<.5){float w=(noise(q*30.)-.5)*.026,x=abs(Q.x),th=atan(x,Q.z+.05); // skin. th goes round the head: 0 in front, 1.6 at the side
+   float wide=mix(clamp(.62-.34*Q.y,.30,.80),mix(.125,.235,smoothstep(.36,.85,Q.y))+.42*smoothstep(.16,-.12,Q.y),smoothstep(-.35,.25,Q.z)); // the light stripe, over the forehead and down the back
+   float low=-.11-.20*exp(-pow((th-1.05)/.17,2.))-.30*smoothstep(1.45,1.9,th)+.012*sin(th*31.);
+   float e=max(smx(wide-x,low-Q.y,.08),(Q.z-.80)*1.5);e=max(e,(length(vec3(Q.x,Q.y+.05,Q.z+.05)/vec3(.96,.88,.84))-1.05)*3.-max(Q.z-.12,0.)*6.-max(Q.y-.06,0.)*8.);a=mix(a,TAN,smoothstep(.014,-.014,e+w)); // the tufts are light
+   float eye_=length((vec3(ax,R.yz)-vec3(.375,.19,.50))/vec3(.325,.325,.28));if(R.z>.47)a=mix(a,LINE,smoothstep(.025,0.,eye_-1.07-.045*smoothstep(.16,.06,ax)));
    if(R.z>.05){g=MAW(R.xy);
     a*=1.-.28*(1.-gape)*exp(-max(LIP(Q.x)-Q.y,0.)*16.)*step(Q.y,LIP(Q.x)+.01)*smoothstep(.50,.40,ax); // the muzzle's shadow on the chin
     a=mix(a,a*vec3(.62,.45,.38),.5*smoothstep(.016,.006,ax)*smoothstep(-.12,-.18,R.y)*step(LIP(0.)+.03,R.y)*step(.9,R.z)); // the line under the nose
-    float w_=clamp(gape*4.,0.,1.);a=mix(a,LINE,smoothstep(.022,.013,g)*mix(1.,.55,w_));a=mix(a,mix(LINE,mix(vec3(.030,.002,.004),vec3(.21,.012,.018),smoothstep(.05,.75,R.z)),w_),smoothstep(.016,.007,g));}
-  }else if(M.x<9.5)a=mix(BROWN*.6,BROWN,smoothstep(.05,.6,ao));
+    float w_=clamp(gape*4.,0.,1.);a=mix(a,mix(vec3(.10,.022,.012),LINE,w_),smoothstep(mix(.018,.022,w_),mix(.008,.013,w_),g)*mix(1.,.55,w_));a=mix(a,mix(LINE,mix(vec3(.040,.003,.005),vec3(.085,.005,.008),smoothstep(.05,.75,R.z)),w_),smoothstep(.016,.007,g));}
+  }else if(M.x<9.5){vec2 k=EAR(R);a=mix(TAN,mix(vec3(.50,.10,.085),vec3(.80,.235,.205),smoothstep(-.12,-.30,k.x)),smoothstep(.012,-.012,k.x+.135)*step(0.,dot(N,EN)));}
   else if(M.x<10.5){a=vec3(.045,.016,.013);s*=.3;}
-  else if(M.x<11.5)a=vec3(.77,.555,.385);
-  else{float b=noise(R*60.);n=normalize(n+.05*vec3(b-.5,noise(R*60.+9.)-.5,0.));return shade(vec3(.022,.018,.026),n,P,ao*.8+.2,.30,0.,vec3(.05));}
+  else if(M.x<11.5)a=vec3(.86,.47,.255);
+  else{float b=noise(R*60.);ao*=1.-.85*smoothstep(1.,.55,length((vec2(ax,R.y)-vec2(.088,-.085))/vec2(.034,.026)))*step(1.1,R.z);n=normalize(n+.05*vec3(b-.5,noise(R*60.+9.)-.5,0.));return shade(vec3(.022,.018,.026),n,P,ao*.8+.2,.30,0.,vec3(.05));}
   in_=smoothstep(.016,.007,g);a*=1.+.34*s*(1.-in_);
   a*=mix(mix(vec3(.58,.36,.28),vec3(.55,.20,.20),in_),vec3(1.),smoothstep(.05,.75,ao));
   c=shade(a,n,P,ao*.8+.2,mix(.62,.4,in_),0.,vec3(.46,.30,.22))+(a*.8+.03)*vec3(1.,.84,.72)*fr*(M.x>8.5&&M.x<9.5?.15:.45)*ao*(1.-in_)+a*vec3(1.,.58,.30)*max(-n.y,0.)*.35*(1.-in_); // soft edges, and warm light from below
@@ -435,26 +437,29 @@ const onto=(f,x,y)=>{let z=1.2;for(let i=0;i<200;i++){const d=f(x,y,z);if(d<.002
 const chain_=(x,y,z,P,k)=>{let d=9;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];d=smin(d,cone(x,y,z,a,b,a[3],b[3]),k)}return d};
 const bend=(P,n=4)=>{const o=[];for(let i=0;i<P.length-1;i++){const p=[P[Math.max(i-1,0)],P[i],P[i+1],P[Math.min(i+2,P.length-1)]];for(let j=0;j<n;j++){const s=j/n;o.push(p[1].map((b,k)=>b+.5*s*(p[2][k]-p[0][k]+s*(2*p[0][k]-5*b+4*p[2][k]-p[3][k]+s*(3*(b-p[2][k])+p[3][k]-p[0][k])))))}}o.push(P[P.length-1]);return o}; // a smooth line through points of [x, y, z, thickness]
 // dog: modelled with its mouth open. The shader closes it: LIP, MAW and CHIN are written out again there, in DOG
-const LIP=x=>{x=Math.abs(x);return-.425+.008*Math.exp(-x*x/.0040)+.20*(x/.44)**2.2},GAP=x=>{const s=1-x*x/.1936;return s>0?Math.max(LIP(x)+.215+.52*Math.sqrt(s),0):0};
-const MAW=(x,y,z)=>smax(smax(y-LIP(x),(Math.hypot(x/.44,(y+.215)/.52)-1)*.45,.05),.14-z,.08);
+const LIP=x=>{x=Math.abs(x);return-.405+.008*Math.exp(-x*x/.0040)+.135*(x/.46)**2.2},GAP=x=>{const s=1-x*x/.2116;return s>0?Math.max(LIP(x)+.27+.42*Math.sqrt(s),0):0};
+const MAW=(x,y,z)=>smax(smax(y-LIP(x),(Math.hypot(x/.46,(y+.27)/.42)-1)*.45,.05),.14-z,.08);
 const DOME=t=>Math.sqrt(.5*(t+Math.sqrt(t*t+.06))),CHIN=(x,y)=>smax(-.05+.84*DOME(1-x*x/.9216-(y+.05)**2/.7744),.10+.86*DOME(1-x*x/.6084-(y+.42)**2/.2304),.2);
 const dogBody=(X,y,z)=>{const x=Math.abs(X);let d=ell(x,y,z,[0,-.05,-.05],[.96,.88,.84]);d=smin(d,ell(x,y,z,[0,-.42,.10],[.78,.48,.86]),.20);return smin(d,ell(x,y,z,[.50,-.34,.16],[.43,.40,.48]),.20)}; // head, chin, cheeks
-const CHEEK=[[[.88,-.08,.02,.10],[1.00,-.24,.01,.120],[1.05,-.39,-.01,.085],[1.07,-.52,-.03,.022]],[[.82,-.20,.22,.09],[.935,-.38,.21,.120],[.965,-.53,.19,.085],[.965,-.665,.17,.022]],[[.72,-.34,.42,.07],[.815,-.49,.40,.100],[.830,-.62,.37,.070],[.820,-.735,.35,.020]]].map(P=>bend(P,3));
+const CHEEK=[[[.70,-.06,-.14,.16],[.88,-.17,-.24,.180],[1.02,-.29,-.34,.135],[1.13,-.38,-.42,.055]],[[.66,-.26,-.02,.15],[.83,-.42,-.12,.180],[.96,-.55,-.22,.130],[1.05,-.64,-.30,.052]]].map(P=>bend(P,3));
 const dogSkin=(X,y,z)=>{const x=Math.abs(X);let d=dogBody(x,y,z);
-for(const T of CHEEK)d=smin(d,chain_(x,y,z,T,.02),.02); // locks on the cheeks
- if(z>.1){d=smin(d,ell(x,y,z,[.39,.19,.53],[.335,.335,.105]),.10);d=smin(d,ell(x,y,z,[.41,.20,.40],[.345,.350,.23]),.06);d=smax(d,-Math.max(Math.hypot(x-.39,y-.19)-.300-.55*Math.max(z-.54,0),.40-z),.035); // round the eyes
-  let m=ell(x,y,z,[.17,-.245,.80],[.30,.190,.325]);m=smin(m,ell(x,y,z,[0,-.10,.80],[.20,.155,.31]),.12);d=smin(d,m,.13); // muzzle
-  d=smax(d,-cone(x,y,z,[0,-.16,1.165],[0,-.30,1.15],.010,.012),.04);
+for(const T of CHEEK)d=smin(d,chain_(x,y,z,T,.03),.05); // locks on the cheeks
+ if(z>.1){d=smin(d,ell(x,y,z,[0,.12,.52],[.13,.46,.345]),.12);d=smin(d,ell(x,y,z,[.375,.19,.48],[.362,.362,.105]),.10);d=smin(d,ell(x,y,z,[.395,.20,.36],[.372,.377,.22]),.06);d=smax(d,-Math.max(Math.hypot(x-.375,y-.19)-.314-.55*Math.max(z-.49,0)*ss(.12,.45,x),.35-z),.035); // round the eyes
+  let m=ell(x,y,z,[.17,-.245,.83],[.30,.190,.335]);m=smin(m,ell(x,y,z,[0,-.10,.84],[.21,.155,.32]),.12);d=smin(d,m,.13); // muzzle
+  d=smax(d,-cone(x,y,z,[0,-.16,1.205],[0,-.30,1.19],.010,.012),.04);
   d=smax(d,-MAW(x,y,z),.045)}
  return d};
-const dogEyes=(X,y,z)=>ell(Math.abs(X),y,z,[.39,.19,.55],[.298,.298,.28]);
-const dogNose=(X,y,z)=>{const x=Math.abs(X);return smin(ell(x,y,z,[0,-.005,1.10],[.200,.105,.125]),ell(x,y,z,[0,-.065,1.105],[.130,.090,.115]),.07)}; // wide on top, narrow below
-const dogFangs=(X,y,z)=>smax(ell(Math.abs(X),y,z,[.262,LIP(.262)-.02,CHIN(.262,-.45)-.085],[.070,.112,.052]),y-LIP(.262)-.04,.02);
-const flop=(lean,F)=>{const L=[[-.50,.68,0,.20],[-.20,.54,0,.33],[-.02,.20,0,.43],[.02,-.02,0,.40]],C=Math.cos(.72),Z=Math.sin(.72);return(x,y,z)=>{const p=x-1.10,q=z+.24,k=clamp((y-.12)/.76,0,1.12),c=p*Z+q*C+.32*k*k-lean*ss(.3,-.4,y);return chain_(p*C-q*Z,y,c*mix(2.0,1.2,ss(.30,.80,y)),L,.10)*F}}; // an ear: a pad, soft and thick in the middle, that hangs from the top of the head and is turned to the back
-const dogEarR=flop(.05,.45),dogEarL=(f=>(x,y,z)=>f(-x,y,z))(flop(.08,.45)),dogEarO=(f=>(x,y,z)=>Math.min(f(Math.abs(x),y,z),dogBody(x,y,z)))(flop(.06,.62)); // the last one is for the shadows
-const LOCKS=[[[-.10,.66,.06,.125],[-.19,.88,.06,.154],[-.16,1.08,.08,.160],[-.01,1.22,.10,.131],[.17,1.28,.12,.080],[.26,1.285,.13,.046]],[[.02,.68,.10,.103],[.08,.84,.12,.120],[.19,.95,.14,.114],[.32,.97,.16,.080],[.42,.92,.17,.041]],[[-.28,.68,.05,.091],[-.38,.84,.05,.093],[-.45,.98,.06,.080],[-.50,1.10,.07,.046]]].map(P=>bend(P,6));
+const dogEyes=(X,y,z)=>ell(Math.abs(X),y,z,[.375,.19,.50],[.325,.325,.28]);
+const dogNose=(X,y,z)=>{const x=Math.abs(X);return smin(ell(x,y,z,[0,-.030,1.155],[.220,.112,.130]),ell(x,y,z,[0,-.095,1.16],[.145,.095,.118]),.07)}; // wide on top, narrow below
+const dogFangs=(X,y,z)=>smax(ell(Math.abs(X),y,z,[.262,LIP(.262)-.02,CHIN(.262,-.45)-.050],[.052,.085,.046]),y-LIP(.262)-.04,.02);
+// an ear stands up: a rounded triangle with a full back and a cup in front. Its axes and outline are written out again in the shader, as EAR
+const EARS=even=>{const U=[.417,.8957,-.1544],N=[.5516,-.1143,.8262],W=[-.7224,.4297,.5418];return(x,y,z)=>{const p=[x-.66,y-.32,z+.17],s=dot(p,U),a=dot(p,W),n=dot(p,N),b=.13*Math.max(1-((s-.50)/.94)**2,0),I=((1.44-s)*.404+b)/.915,O=-((1.44-s)*.355+b)/.935,d2=smax((a-I)*.915,(O-a)*.935,.18),t=clamp(1-s/1.44,0,1.3),
+ wide=Math.max((I-O)/2,.02),back=.08+.40*t,D=n<0?back:.12,foot=Math.max(.10-s,0)/.42,q=Math.hypot((a-(I+O)/2)/wide,n/D,foot); // an oval all the way up
+ let d=smax((q-1)*Math.min(wide,even?.14:.12+(back-.12)*ss(.05,-.12,n)),(s-1.31)*.9,.10);const c=back*.55+.05,m=n-.11,w=.10+.42*t,k=w*m/(c*c);return smax(d,-(d2+.145+k*m)/Math.hypot(1,2*k),.06)}}; // even: the same steps inside and out, which makes a smooth edge. The other measures real distances, for the shadows
+const dogEarR=EARS(true),dogEarL=(x,y,z)=>dogEarR(-x,y,z),dogEarO=(f=>(x,y,z)=>Math.min(f(Math.abs(x),y,z),dogBody(x,y,z)))(EARS(false)); // the last one is for the shadows
+const LOCKS=[[[-.14,.66,-.06,.12],[-.18,.84,-.01,.150],[-.10,1.01,.07,.140],[.06,1.13,.16,.095],[.20,1.18,.23,.050],[.30,1.18,.27,.014]],[[.02,.68,.06,.10],[.09,.84,.13,.120],[.22,.96,.20,.100],[.36,1.00,.26,.058],[.46,.98,.29,.014]],[[-.26,.66,-.14,.10],[-.34,.80,-.13,.110],[-.34,.95,-.09,.085],[-.28,1.07,-.04,.045],[-.22,1.13,-.01,.012]],[[.14,.68,.12,.08],[.25,.78,.18,.085],[.38,.81,.23,.052],[.47,.79,.26,.014]]].map(P=>bend(P,6));
 const dogHair=(x,y,z)=>{let d=9;for(const P of LOCKS)d=Math.min(d,chain_(x,y,z,P,.018));return d};
-const dogBrows=[-1,1].map(s=>{const p=bend([[.185,.640,0,.036],[.28,.665,0,.050],[.42,.635,0,.046],[.58,.535,0,.022]]).map(([x,y,,r])=>[s*x,y,onto(dogBody,x,y)+.035,r]);return(x,y,z)=>chain_(x,y,z,p,.03)});
+const dogBrows=[-1,1].map(s=>{const p=bend([[.20,.665,0,.046],[.31,.700,0,.056],[.46,.660,0,.052],[.62,.545,0,.026]]).map(([x,y,,r])=>[s*x,y,onto(dogBody,x,y)+.035,r]);return(x,y,z)=>chain_(x,y,z,p,.03)});
 // alien: lopsided on purpose. Two big eyes, one with a sleepy lid, a grin, a feeler, knobs and a tuft of hair.
 // Its skin is one piece: the shader pulls everything below the grin down when the mouth opens. GRIN is written out again there, as grin()
 const aL=[-.365,.235,.45],aLr=[.300,.300,.27],aR=[.455,.235,.45],aRr=aLr;
@@ -491,13 +496,13 @@ const AV={
   zones:[['nose',[0,-.33,.84],.12,.13],['teeth',[0,-.78,.76],.38,.18],['jaw',[0,-1.02,.62],.44,.16],['bone',[0,.32,.1],.98,.86],['bone',[0,-.4,.3],.74,.55]],er:[.30,.29],
   jobs:[part(craniumF,[-1.0,-.80,-1.12],[1.0,1.22,1.06],.0195,0,'head',upAll),part(jawF,[-.75,-1.2,-.22],[.75,-.30,.88],.0155,0,'jaw',loAll),
    part(teethF(true,false),[-.42,-.86,.26],[.42,-.54,.84],.0085,1,'head',upAll),part(teethF(true,true),[.1,-.86,.4],[.4,-.54,.8],.0075,2,'head',upAll),part(lT,[-.42,-1.02,.26],[.42,-.74,.84],.0085,1,'jaw',loAll),part(uG,[-.42,-.74,.26],[.42,-.50,.86],.0105,3,'head',upAll),part(lG,[-.42,-1.04,.26],[.42,-.82,.86],.0105,3,'jaw',loAll)]},
- dog:{name:'Dog clock',who:1,hole:[2,[.39,.19,.55],[.298,.298,.28]],lid:[[.39,.19,.55],[.310,.310,.325],[1.62,.38,-.40],[-1.70,-.42,-.40]],lidCol:[[.36,.098,.024],[.74,.485,.315]],scale:.84,hinge:[0,-.34,-.12],eye:[.39,.18,.862],num:.212,curve:.05,face:1,drop:.40,tilt:0,ink:1,cav:[[0,9,0],[1,1,1]],lamps:[[0,0,-9],[0,0,-9]],dog:1,
-  tongue:[[0,0,0],1,[.80,.13,.15]],mouth:[0,-.60,.80],nose:[0,-.02,1.22],brow:[0,.85,.55],
+ dog:{name:'Dog clock',who:1,hole:[2,[.375,.19,.50],[.325,.325,.28]],lid:[[.375,.19,.50],[.338,.338,.325],[1.62,.38,-.40],[-1.70,-.42,-.40]],lidCol:[[.44,.091,.010],[.44,.091,.010]],scale:.85,sit:-.20,hinge:[0,-.34,-.12],eye:[.375,.205,.812],num:.231,curve:.05,face:1,drop:.40,tilt:0,ink:1,cav:[[0,9,0],[1,1,1]],lamps:[[0,0,-9],[0,0,-9]],dog:1,
+  tongue:[[0,0,0],1,[.86,.15,.14]],mouth:[0,-.60,.80],nose:[0,-.05,1.28],brow:[0,.85,.55],
   hue:[[1,.62,.20],[.35,.75,1]],amb:[.34,.30,.44],rim:[1,.72,.52],wall:[[.012,.020,.110],[.022,.040,.180],[.004,.006,.045]],css:['#26348f','#0b1038','#ffb43c'],pal:pal([.95,.75,.45],[.75,.30,.08],[.95,.35,.42],[.35,.12,.05],[.45,.75,1]),
-  zones:[['nose',[0,-.03,1.1],.21,.14],['teeth',[0,-.42,.90],.48,.22],['jaw',[0,-.78,.5],.50,.16],['bone',[0,.0,.1],1,.90],['bone',[1.18,.25,-.2],.36,.68],['bone',[-1.18,.25,-.2],.36,.68],['bone',[0,1.02,.1],.42,.34]],er:[.30,.30],
-  jobs:[part(dogSkin,[-1.24,-1.0,-.96],[1.24,.92,1.22],.0200,0,'soft'),part(dogEyes,[-.78,-.13,.22],[.78,.60,.90],.0165,4),part(dogNose,[-.25,-.20,.90],[.25,.15,1.28],.0120,12),part(dogFangs,[-.38,-.66,.50],[.38,-.24,1.06],.0110,1),
-   part(dogEarL,[-1.66,-.56,-1.10],[-.34,1.08,.42],.0195,9,'earL',dogEarO),part(dogEarR,[.34,-.56,-1.10],[1.66,1.08,.42],.0195,9,'earR',dogEarO),part(dogHair,[-.62,.50,-.14],[.56,1.44,.40],.0165,11,'hair',both(dogHair,dogBody)),
-   part(dogBrows[0],[-.68,.50,.1],[-.12,.80,.90],.0120,10,'browL'),part(dogBrows[1],[.12,.50,.1],[.68,.80,.90],.0120,10,'browR')]},
+  zones:[['nose',[0,-.03,1.1],.21,.14],['teeth',[0,-.42,.90],.48,.22],['jaw',[0,-.78,.5],.50,.16],['bone',[0,.0,.1],1,.90],['bone',[.98,.85,-.35],.36,.56],['bone',[-.98,.85,-.35],.36,.56],['bone',[0,.95,.1],.42,.30]],er:[.30,.30],
+  jobs:[part(dogSkin,[-1.24,-1.0,-.96],[1.24,.92,1.26],.0200,0,'soft'),part(dogEyes,[-.78,-.18,.22],[.78,.60,.90],.0165,4),part(dogNose,[-.27,-.23,.90],[.27,.13,1.34],.0120,12),part(dogFangs,[-.38,-.66,.50],[.38,-.24,1.06],.0110,1),
+   part(dogEarL,[-1.64,-.32,-1.00],[-.02,1.76,.46],.0195,9,'earL',dogEarO),part(dogEarR,[.02,-.32,-1.00],[1.64,1.76,.46],.0195,9,'earR',dogEarO),part(dogHair,[-.52,.50,-.30],[.52,1.30,.42],.0165,11,'hair',both(dogHair,dogBody)),
+   part(dogBrows[0],[-.70,.48,.1],[-.12,.82,.92],.0120,10,'browL'),part(dogBrows[1],[.12,.48,.1],[.70,.82,.92],.0120,10,'browR')]},
  alien:{name:'Alien clock',who:2,hole:[2,[.41,.235,.45],[.30,.30,.27]],lid:[[.41,.235,.45],[.312,.312,.318],[1.30,.38,-.40],[-1.45,-.42,-.40]],lidCol:[[.91,.32,.045],[.91,.32,.045]],scale:.91,hinge:[0,-.22,-.10],eye:[.41,.225,.735],num:.216,curve:.05,face:1,drop:.40,tilt:0,ink:1,cav:[[0,9,0],[1,1,1]],
   eyes:[{at:[-.406,.222,.752],num:.205,er:[.30,.30],mid:-.365},{at:[.486,.228,.752],num:.205,er:[.30,.30],mid:.455}],lamps:[[1.045,.80,.20],[1.045,.80,.20]],
   tongue:[[-.08,.345,.05],1.28,[.95,.20,.18]],mouth:[0,-.45,.70],nose:[.05,.02,.80],brow:[0,.9,.45],
@@ -569,9 +574,10 @@ const render=t=>{size();const last=[],glow=F.L.glow;const s=t-st.scream,a=ss(.36
  const f=held,calmly=1-a; // a scream needs the whole face
  const jaw=.018*Math.sin(t*1.3)*(sway&&1)+chat+nip+speech*(.6+.4*amp)+yawn*.75*(A?A.drop:.6)+a*((A?A.drop:.6)+.05*Math.sin(t*41)*amp)-inh*.03;
  const j=k=>Math.sin(t*k)*a*amp;
- const yaw=st.yaw+j(37)*.07,pitch=st.pitch-a*.24+inh*.16+j(43)*.03+.02*Math.sin(t*.8)*sway+(f.nod+(f.dim>.02?f.dim*.06*Math.sin(t*.5)*sway:0)-yawn*.16+speech*.12)*calmly,roll=st.roll+j(31)*.09+.015*Math.sin(t*.6)*sway+f.tilt*calmly;
+ // the dog hardly looks up: its nose would hide the time
+ const yaw=st.yaw+j(37)*.07,pitch=st.pitch*(A&&A.dog&&st.pitch<0?.4:1)-a*(A&&A.dog?.14:.24)+inh*.16+j(43)*.03+.02*Math.sin(t*.8)*sway+(f.nod+(f.dim>.02?f.dim*.06*Math.sin(t*.5)*sway:0)-yawn*.16+speech*.12)*calmly,roll=st.roll+j(31)*.09+.015*Math.sin(t*.6)*sway+f.tilt*calmly;
  if(!A)return;const G=A,HINGE=G.hinge,z0=G.scale;
- ROOT=mul(trans(j(53)*.05,.02*Math.sin(t*1.1)*sway+a*.02+j(47)*.04+f.hop*.055*Math.abs(Math.sin(t*6.5))*amp*calmly,(a*(mini?.12:.75)-inh*.35)*amp),mul(axis([0,1,0],yaw),mul(axis([1,0,0],pitch),mul(axis([0,0,1],roll),trans(0,z0<1?-.05:0,0,z0)))));
+ ROOT=mul(trans(j(53)*.05,.02*Math.sin(t*1.1)*sway+a*.02+j(47)*.04+f.hop*.055*Math.abs(Math.sin(t*6.5))*amp*calmly,(a*(mini?.12:.75)-inh*.35)*amp),mul(axis([0,1,0],yaw),mul(axis([1,0,0],pitch),mul(axis([0,0,1],roll),trans(0,G.sit??(z0<1?-.05:0),0,z0)))));
  // the dog's mouth: 0 shut, 1 as wide as it was modelled. It pants when it is open for long
  const gape=mouth=G.dog?clamp(Math.max((jaw-chat-.02)/.34,opened(t),f.gape*calmly*(1+(f.gape>.5?.09*Math.sin(t*13)*sway:0))),0,1.25):0;
  JAW=G.dog?ROOT:mul(ROOT,mul(trans(...HINGE),mul(axis([1,0,0],jaw),trans(-HINGE[0],-HINGE[1],-HINGE[2]))));
@@ -582,7 +588,7 @@ const render=t=>{size();const last=[],glow=F.L.glow;const s=t-st.scream,a=ss(.36
  gl.bindFramebuffer(gl.FRAMEBUFFER,F.ms);gl.viewport(0,0,W,H);gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  if(!mini){use(pBack,U);full()}
  gl.enable(gl.DEPTH_TEST);
- {const flap=sd=>mul(ROOT,mul(trans(sd*.52,.72,0),mul(axis([0,0,1],sd*(.05*Math.sin(t*1.7+sd)*sway-a*(.25+.45*Math.sin(t*33+sd)*amp)+st.vr*.05*sd)),trans(-sd*.52,-.72,0))));
+ {const flap=sd=>mul(ROOT,mul(trans(sd*.66,.35,-.17),mul(axis([0,0,1],sd*(.05*Math.sin(t*1.7+sd)*sway-Math.max(f.up,0)*.20*calmly-a*(.12+.13*Math.sin(t*33+sd)*amp)+st.vr*.05*sd)),trans(-sd*.66,-.35,.17))));
   const pBone=bone(G.who);use(pBone,U);const swing=[st.bob[0]*amp,st.bob[1]*amp,0],ridge=(f.brow*.07-Math.max(f.up,0)*.085)*calmly,hang=mul(ROOT,trans(...swing));
   const brow=sd=>{const c=[sd<0?-.38:.46,.66,.55],up=f.brow*.085+(sd>0?f.one*.13:-f.one*.03);return mul(ROOT,mul(axis([1,0,0],-up*calmly),mul(trans(...c),mul(axis([0,0,1],sd*f.slant*.55*calmly),trans(-c[0],-c[1]-f.slant*.05*calmly,-c[2]+(G.dog?f.slant*.13*calmly:0))))))};
   for(const q of G.parts){const on=q.on;use(pBone,{gape,mj:JAW,pull:on==='soft'?1:0,sway:swing,limp:on==='mast'?1:on==='hair'?2:on==='soft'&&G.who===2?3:0,busy:st.busy,act:!G.who&&on==='head'?1:0,holeC:[G.hole[1][0],G.hole[1][1],G.hole[2][1]+.03],brows:[ridge-f.one*.03*calmly,ridge+f.one*.11*calmly],cheek:[Math.max(f.low,0)*.085*calmly,f.slant*.62*calmly],m:on==='jaw'?JAW:on==='earL'?flap(-1):on==='earR'?flap(1):on==='feel'?hang:on==='browL'?brow(-1):on==='browR'?brow(1):ROOT,jawed:on==='jaw'?1:0});drawMesh(q.m)}
@@ -590,8 +596,8 @@ const render=t=>{size();const last=[],glow=F.L.glow;const s=t-st.scream,a=ss(.36
   if(G.lid)for(let i=0;i<2;i++){const l=lidsOf(G,i,t,a,yawn),o={...U,m:ROOT,lidC:l.c,lidR:l.r,kind:G.hole[0],side:i?1:-1,col:G.lidCol[i]};use(pLid,{...o,edge:l.up,slant:l.slant,up:1});drawMesh(quad);use(pLid,{edge:l.low,slant:0,up:-1});drawMesh(quad)}
   gl.enable(gl.BLEND);if(G.ink)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);else gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);
   for(let i=0;i<2;i++){const sd=i?1:-1,far=ss(.12,.6,sd*yaw),ball=G.hole[0]===2,sharp=plain(),{at:E,num}=eyeOf(G,i),l=G.lid&&lidsOf(G,i,t,a,yawn),w_=t-st.wink,dark=l||a>.5?0:w_<0||w_>.34?0:w_<.06?w_/.06:w_<.12?1:w_<.17?.35:w_<.22?1:(.34-w_)/.12,lit=(1-clamp(dark))*(1-f.dim*(.45+.12*Math.sin(t*.9)*sway)*calmly)*(G.lid?1:1+.35*(f.hop+(f.up<0?.4:0))*calmly),k=num*z0*(sharp&&!G.ink?1.12:1)*(1+a*(G.curve?.12:.24)+j(29+i*7)*.12)*ss(.1,.5,Math.cos(yaw))*(1-.10*far*(G.ink?0:1))*(1-(.20*Math.max(f.up,f.low,0)+.10*Math.min(Math.max(f.up,0),Math.max(f.low,0)))*(1-a)),low_=(Math.max(f.low,0)-Math.max(f.up,0))*num*.24*(1-a),sq=clamp(st.sq[i],.08,1.5);
-   // on a ball the number stays in the middle of what one sees of it as the head turns; the far one also turns along with the face, so that all of it fits. Light in a hole may drift toward what it looks at
-   const[ox,oy]=ball?[-.17*Math.sin(yaw),.19*Math.sin(pitch)]:[clamp(st.gy*.10,-.035,.035)*(G.curve?.6:1),clamp(-st.gp*.10,-.03,.03)];
+   // on a ball the number stays in the middle of what one sees of it as the head turns, and clear of the dog's nose; the far one also turns along with the face, so that all of it fits. Light in a hole may drift toward what it looks at
+   const[ox,oy]=ball?[-.17*Math.sin(yaw),G.dog?.12*Math.abs(Math.sin(pitch))*(1-a)+.02*far:.19*Math.sin(pitch)]:[clamp(st.gy*.10,-.035,.035)*(G.curve?.6:1),clamp(-st.gp*.10,-.03,.03)];
    const at=xf(ROOT,[E[0]+ox,E[1]-.006+oy+low_,E[2]+(ball&&!G.ink?.07*Math.max(far,ss(.1,.3,Math.abs(pitch))):0)+a*(G.curve?.02:.10)]),dir=v=>{const q=xf(ROOT,v),o=xf(ROOT,[0,0,0]);return norm(sub(q,o))},tl=G.tilt*.45*sd,rx=dir([Math.cos(tl),Math.sin(tl),-sd*far*(G.hole[0]===1||G.ink?0:ball?.35:.42)*(1-a)]),ry=dir([-Math.sin(tl),Math.cos(tl),0]),rz=dir([0,0,1]);
    const show=()=>{gl.bindTexture(gl.TEXTURE_2D,face[i].t);use(sharp?pPlain:pEye,{vp:VP,time:t,rage:a,seed:i*5.,ink:G.ink||0,hue:G.hue[i],at,rx:rx.map(v=>v*k),ry:ry.map(v=>v*k*sq),rz:rz.map(v=>v*G.curve*z0),lit,back:BACK,from:FROM,kind:G.hole[0],side:sd,loose:G.hole[0]<2?ss(.05,.4,a):0,eyeC:[mid(G,i),G.hole[1][1],G.hole[1][2]],eyeR:G.hole[2],lidC:l?l.c:[0,0,9],lidR:l?l.r:[1,1,1],lids:l?[l.up,l.low,l.slant]:[9,-9,0]});drawMesh(quad)};if(sharp)last.push(show);else show()}
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(spit.a);

@@ -55,7 +55,7 @@ exports.LINES = {
     mail: ['The mail came? THE MAIL CAME? Let me handle this.', 'I do not trust mail. It comes every day and it never explains itself.'],
     files: ['Digging! My favourite. What are we digging for?', 'You buried it in one of these folders. I always forget too.'],
     design: ['It looks great. Would it look greater with a tail? Yes.', 'Move it left. Now right. Now left. This is just like fetch!'],
-    play: ['I know this one! It goes awoo.', 'Good song. My ears are flapping and I am not even moving.'],
+    play: ['I know this one! It goes awoo.', 'Good song. My ears are dancing and I am not even moving.'],
     game: ['Is there a dog in it? Can you pet the dog? This is important.', 'You are winning! Or losing. Either way I am so excited.'],
     other: ['{app}! I do not know what it is, but I am proud of you.', 'I sniffed {app}. It smells like a computer. They all do.'],
     long: ['{time} in {app}. I have been sitting very nicely the whole time.', '{time} of {app}! A walk is also {time}, if you want it to be.', 'Still {app}? {time}! Even I put the ball down sometimes.'],

@@ -106,8 +106,16 @@ The owner asked what could be better about the characters, and chose all six sug
 - Drawing one picture takes up to about a third longer than in 1.7.0, depending on the character.
 - In version 1.8.0.
 
+## 15. A dog like the picture (26 December 2026)
+The owner shared a drawing of a puppy's head from all sides and asked for the dog to look like it.
+- **New dog:** tall upright ears with pink insides, orange fur with a cream stripe, muzzle and back of the head, thick eyebrows, cheek tufts, a swept tuft of hair and small fangs. It keeps its smooth finish, its voice and its moods.
+- **Problem:** the longer nose hid the numbers when the dog looked up or howled. **Fixed:** it tilts back less than the others.
+- **Problem:** the first ears were cut off at the edge of the picture from the side. **Fixed:** the dog is a little smaller and sits lower.
+- Drawing it takes at most about a sixth longer than the dog in 1.8.0.
+- In version 1.8.1.
+
 ## Where it stands
-- App version 1.8.0, which adds moods, blinking, talking and a dog in place of the pig.
+- App version 1.8.1, which gives the dog a new look.
 - A person has clicked through the Windows installer of 1.7.0, and it worked.
 - Light mode was checked on one fast PC made to act like a slow one. Nobody has tried it on a real slow PC.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
