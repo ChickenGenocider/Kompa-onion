@@ -1,6 +1,6 @@
 # Kompa-onion
 
-A floating sugar skull, robot, pig or alien that tells the time and screams. No Claude needed.
+A floating sugar skull, robot, dog or alien that tells the time and screams. No Claude needed.
 
 ## Build the Windows app on a Windows PC
 1. Install Node.js LTS from nodejs.org.
@@ -29,6 +29,9 @@ Drag to move, scroll to resize, right-click for character, scream timing, volume
 With more than one screen, "Move to the other screen" in the same menu takes it across, and it opens there next time. The tray or menu bar icon has this too, in case you cannot see the character.
 The tray or menu bar icon also has "Start with this computer" and "Quit".
 "Settings…" in either menu has everything in one window: the character, its size, screams, AI, nosiness, reminders and history.
+
+### Its moods
+It blinks, and its face follows what happens: curious when it makes a joke, thinking while it waits for the AI, pleased when you finish a reminder, cross when you poke it too often, and sleepy between 23:00 and 6:00. Its mouth moves while there is something to read.
 
 ### On a slow computer
 The app watches how well it runs, and draws less if the computer struggles. You can also choose this under Settings > Character:

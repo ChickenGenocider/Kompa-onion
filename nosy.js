@@ -152,7 +152,6 @@ const voice = async () => { const w = await d.who().catch(() => 'skull'); return
 const talk = async (text, more = {}) => {
   const who = await voice(), title = d.name(who);
   const shown = await d.remark({ title, text, who: '', actions: [{ label: 'Shush for an hour', run: () => { quietUntil = Date.now() + 60 * MIN; } }], ...more });
-  if (shown) d.mouth();
   return shown && title;
 };
 const beat = async () => {
@@ -198,7 +197,7 @@ const now = async () => {
 };
 
 module.exports = {
-  // deps: folder(), idle() in seconds, who(), name(who), remark(message), mouth(), log(entry), changed()
+  // deps: folder(), idle() in seconds, who(), name(who), remark(message), log(entry), changed()
   start: deps => {
     d = deps;
     look = eye();

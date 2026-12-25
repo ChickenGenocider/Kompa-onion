@@ -285,7 +285,7 @@ const settings = async () => {
   await s.webContents.capturePage(); await wait(200);
   fs.writeFileSync(path.join(out, 'settings.png'), (await s.webContents.capturePage()).toPNG());
   const click = sel => js(s, `document.querySelector(${JSON.stringify(sel)}).click()`);
-  for (const who of ['robot', 'pig', 'alien', 'skull']) {
+  for (const who of ['robot', 'dog', 'alien', 'skull']) {
     const t = Date.now();
     await click(`#who input[value=${who}]`);
     await until(`the ${who}, ready-made`, () => js(c, `skull.current() === skull.AV.${who}.name && !!skull.AV.${who}.made`), 5000);
@@ -305,6 +305,28 @@ const settings = async () => {
   s.close();
   await until('settings closed', () => !win('Settings'));
   log('settings change the character and follow the menu');
+};
+
+// The face follows what happens: it thinks, talks, gets cross, and is sleepy at night.
+const moods = async () => {
+  const c = win('Screaming skull clock'), held = k => js(c, `skull.held.${k}`);
+  await js(c, `skull.late(false); skull.think(true); 0`);
+  await until('thinking', async () => await held('nod') < -.08 && await js(c, 'skull.st.busy === 1'));
+  await js(c, `skull.think(false); skull.talk(80); 0`);
+  await until('talking', () => js(c, 'skull.st.busy === 0 && skull.st.talk[1] > performance.now() / 1000 + 1'));
+  await js(c, `skull.hush(); skull.feel('pleased', 2); 0`);
+  await until('pleased', async () => await held('low') > .8);
+  await until('calm', async () => Math.abs(await held('low')) < .02);
+  await js(c, `skull.st.angry = 4; 0`);
+  await until('cross', async () => await held('slant') > .5);
+  await until('over it', async () => Math.abs(await held('slant')) < .05);
+  await js(c, `skull.late(true); 0`);
+  await until('sleepy', async () => await held('up') > .7);
+  await js(c, `skull.late(false); 0`);
+  const blink = await js(c, 'skull.st.wink');
+  await until('a blink', () => js(c, `skull.st.wink !== ${blink}`));
+  await js(c, `skull.late(null); 0`);
+  log('the face follows what happens');
 };
 
 // The graphics driver restarts: the character has to come back by itself.
@@ -343,6 +365,7 @@ app.whenReady().then(async () => {
   await gaze();
   await hop();
   await settings();
+  await moods();
   await recover();
   pick('Summarise my screen');
   await setUp({ service: 'claude', key: 'not-a-real-key' });

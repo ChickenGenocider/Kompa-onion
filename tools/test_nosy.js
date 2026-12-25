@@ -73,7 +73,7 @@ test('every character has something for every occasion, and it fits', () => {
 });
 test('does not repeat a line until it has used them all', () => {
   const s = fresh(), say = { pool: 'long', time: 25 * MIN };
-  const three = () => [1, 2, 3].map(() => word(s, 'pig', say, 'excel'));
+  const three = () => [1, 2, 3].map(() => word(s, 'dog', say, 'excel'));
   assert.equal(new Set(three()).size, 3);
   assert.equal(new Set(three()).size, 3);
 });

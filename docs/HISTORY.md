@@ -91,8 +91,23 @@ The smooth green alien became a golden one with purple spots and hair, one sleep
 - **An installer,** because the single file unpacks itself at every start. Both are still made.
 - In version 1.7.0.
 
+## 14. Livelier characters (25 December 2026)
+The owner asked what could be better about the characters, and chose all six suggestions.
+- **A dog instead of the pig.** Floppy ears, a patch over one eye, a tuft of hair, and a mouth that opens from a closed smile to a wide grin with its tongue out. It barks, howls and pants, and the mouth moves with each sound. Anyone who had the pig gets the dog.
+- The dog first had real fur, made of see-through layers. At the size of the app it looked like fuzz, so it became smooth.
+- **Real blinks:** eyelids for the dog and alien, shutters for the robot, and a flicker for the skull.
+- **Moods:** sleepy, cross, pleased, curious and thinking. The first version was too faint to notice, so it was made bolder.
+- **Talking:** the mouth moves for about as long as the text takes to say, at most 14 seconds. It stops when the bubble closes.
+- **Small parts:** the robot's antenna and the alien's hair and feeler swing, and the robot's lights run while it waits for the AI.
+- **Numbers stay inside the eyes** when the head turns far, and stay whole.
+- **Problem:** without a graphics card it used 1.2 processor cores after a joke. **Cause:** talking kept it moving. **Fixed:** there it talks for 4 seconds at most and blinks half as often. At rest it uses about 0.05 to 0.45 of a core, depending on blinking and what else the computer is doing.
+- **Problem:** without a graphics card it could take over half a second to react. **Fixed:** it no longer waits for its next picture.
+- Drawing one picture takes up to about a third longer than in 1.7.0, depending on the character.
+- In version 1.8.0.
+
 ## Where it stands
-- App version 1.7.0, which adds light mode, plain numbers, the settings window and the installer.
+- App version 1.8.0, which adds moods, blinking, talking and a dog in place of the pig.
+- A person has clicked through the Windows installer of 1.7.0, and it worked.
 - Light mode was checked on one fast PC made to act like a slow one. Nobody has tried it on a real slow PC.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.

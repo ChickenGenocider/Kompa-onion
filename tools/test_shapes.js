@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { make, stamp } = require('./shapes');
-const root = path.join(__dirname, '..'), NAMES = ['skull', 'pig', 'alien', 'robot'];
+const root = path.join(__dirname, '..'), NAMES = ['skull', 'dog', 'alien', 'robot'];
 
 test('the shapes are whole, and light ones are much simpler', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'shapes-'));
