@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Next up
-1. **Try version 1.7.0 for real:** the installer, light mode on a slow PC, reminders over a normal day, the buttons under an answer with a real AI, Gmail, Excel and Google Sheets, then models on the same computer, saving, history and the nosy character.
+1. **Try version 1.8.0 for real:** the moods and talking, light mode on a slow PC, reminders over a normal day, the buttons under an answer with a real AI, Gmail, Excel and Google Sheets, then models on the same computer, saving, history and the nosy character.
 2. **Choose the app's name.** Kompa is the working favourite, but it is not decided, and nobody has checked whether it is free to use. Before renaming, read the note about the data folder in `CLAUDE.md`.
 3. **A public download page** on GitHub Releases, so people can download the apps without an account.
 
@@ -39,6 +39,7 @@ Then try the `.dmg` on a Mac.
 - Macs will ask for screen recording permission.
 
 ## Smaller ideas
+- Hats or outfits for special days, other colours, or a fifth character.
 - More buttons under an answer: add to calendar, or a reminder.
 - Bring the chrysalis or the realistic skull back as characters.
 - Sign the apps, so the first-run warnings go away. This usually costs money.

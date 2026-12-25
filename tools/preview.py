@@ -1,7 +1,7 @@
 """Render every character to preview.jpg: resting, turned, screaming.
 
 Needs: pip install playwright pillow, and Google Chrome.
-Run: python3 tools/preview.py [skull,pig,alien,robot]
+Run: python3 tools/preview.py [skull,dog,alien,robot]
 """
 import base64, io, sys
 from pathlib import Path
@@ -9,7 +9,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent.parent
-names = (sys.argv[1] if len(sys.argv) > 1 else "skull,pig,alien,robot").split(",")
+names = (sys.argv[1] if len(sys.argv) > 1 else "skull,dog,alien,robot").split(",")
 POSES = [(None, 0, 0), (None, .55, .08), (1.2, -.1, 0)]  # seconds into a scream, yaw, pitch
 rows = []
 with sync_playwright() as p:

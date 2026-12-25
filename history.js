@@ -39,7 +39,7 @@ const save = async ({ label, run }) => {
 };
 
 /* ---------- interactions: the page may only name one of these ---------- */
-const NAMES = { skull: 'Sugar skull', pig: 'Pig', alien: 'Alien', robot: 'Robot' };
+const NAMES = { skull: 'Sugar skull', dog: 'Dog', alien: 'Alien', robot: 'Robot' };
 const DID = {
   hour: 'You poked the hour eye', minute: 'You poked the minute eye', nose: 'You poked the nose', mouth: 'You poked the mouth', head: 'You tapped the head',
   cross: 'Screamed after too much poking', time: 'Screamed on time', asked: 'Screamed because you asked', wear: 'You picked this character',

@@ -17,6 +17,7 @@ app.whenReady().then(async () => {
       while (skull.current() !== skull.AV['${who}'].name) await new Promise(r => setTimeout(r, 50));
       await new Promise(r => setTimeout(r, 1500));
       Object.assign(skull.st, { yaw: 0, pitch: 0, gy: 0, gp: 0, roll: 0 });
+      skull.pose({}); // not sleepy, however late it is
       skull.render(1);
       const c = document.getElementById('c'), a = document.createElement('canvas'), b = document.createElement('canvas');
       a.width = c.width; a.height = c.height; b.width = b.height = 192;

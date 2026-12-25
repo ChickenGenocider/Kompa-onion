@@ -97,7 +97,7 @@ const beat = async () => {
     actions: [
       { label: `In ${SNOOZE} minutes`, run: () => answer(r.id, later) },
       ...(often(r) ? [{ label: 'Stop repeating', run: () => answer(r.id, stop) }] : []),
-      { label: 'Done', run: () => answer(r.id, done) },
+      { label: 'Done', run: () => { answer(r.id, done); d.pleased(); } },
     ],
     closed: () => answer(r.id, later), // the Escape key: better to ask again than to lose it
   };
@@ -107,7 +107,7 @@ const beat = async () => {
 };
 
 module.exports = {
-  // deps: folder(), awake(), ask(form), remark(message), holds(message), drop(message), chime(), changed()
+  // deps: folder(), awake(), ask(form), remark(message), holds(message), drop(message), chime(), pleased(), changed()
   start: deps => {
     d = deps; list = showing = null; rung = '';
     let busy = false;

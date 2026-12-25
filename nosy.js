@@ -152,7 +152,6 @@ const voice = async () => { const w = await d.who().catch(() => 'skull'); return
 const talk = async (text, more = {}) => {
   const who = await voice(), title = d.name(who);
   const shown = await d.remark({ title, text, who: '', actions: [{ label: 'Shush for an hour', run: () => { quietUntil = Date.now() + 60 * MIN; } }], ...more });
-  if (shown) d.mouth();
   return shown && title;
 };
 const beat = async () => {
@@ -177,16 +176,16 @@ const run = () => {
 const never = id => { state = fresh(); last = null; store({ ignore: [...load().ignore, id] }); }; // for the app they were just using
 const turn = on => { quietUntil = 0; store({ on }); run(); };
 
-// It asks once before it starts noticing anything.
+// It asks before it starts noticing anything. An answer from the AI can push the question aside, so it looks again until there is a reply.
 const introduce = async () => {
   if (load().on !== undefined) return;
   const who = await voice();
-  const shown = await talk(`${LINES[who].hello} May I be nosy? I would notice which app you are in and for how long, and joke about it. I only see its name, and nothing leaves this computer.`, {
+  await talk(`${LINES[who].hello} May I be nosy? I would notice which app you are in and for how long, and joke about it. I only see its name, and nothing leaves this computer.`, {
     stay: true,
     actions: [{ label: 'Be nosy', run: () => { turn(true); talk('Excellent. Carry on as if I were not here.', { actions: [] }); } }, { label: 'No thanks', run: () => turn(false) }],
     closed: () => turn(false),
   });
-  if (!shown) warming = setTimeout(introduce, 30e3); // busy with something else
+  if (load().on === undefined) warming = setTimeout(() => introduce().catch(() => {}), 30e3); // while the question is up, asking again does nothing
 };
 
 const now = async () => {
@@ -198,7 +197,7 @@ const now = async () => {
 };
 
 module.exports = {
-  // deps: folder(), idle() in seconds, who(), name(who), remark(message), mouth(), log(entry), changed()
+  // deps: folder(), idle() in seconds, who(), name(who), remark(message), log(entry), changed()
   start: deps => {
     d = deps;
     look = eye();

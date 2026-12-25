@@ -65,13 +65,13 @@ ipcMain.handle('skull', (e, name, arg) => {
 
 // The nosy half decides what to say. These are the only things it can reach.
 const page = code => win ? win.webContents.executeJavaScript(code) : Promise.reject(new Error('closed'));
+const act = (what, arg = null) => { page(`window.skull.${what}(${JSON.stringify(arg)}); 0`).catch(() => {}); }; // talk, hush, think or feel
 const forNosy = {
   folder: () => app.getPath('userData'),
   idle: () => powerMonitor.getSystemIdleTime(),
   name: who => history.NAMES[who],
   who: () => page(`document.getElementById('who').value`),
   remark: m => helper.remark(m),
-  mouth: () => page(`{const s = window.skull.st, go = () => { s.chat = performance.now() / 1000; }; go(); setTimeout(go, 900); 0}`).catch(() => {}),
   log: entry => journal.add('touch', entry),
   changed: () => drawTray(),
 };
@@ -83,14 +83,15 @@ const forReminders = {
   remark: m => helper.remark(m),
   holds: m => helper.holds(m),
   drop: m => helper.drop(m),
-  chime: () => page('window.skull.chime(); 0').catch(() => {}),
+  chime: () => act('chime'),
+  pleased: () => act('feel', 'pleased'),
   changed: () => drawTray(),
 };
 
 app.whenReady().then(() => {
   if (mac && app.dock) app.dock.hide();
   history.start();
-  helper.start(() => win, drawTray, () => settings.open('ai'));
+  helper.start(() => win, drawTray, () => settings.open('ai'), act);
   settings.start({ page, login });
   reminders.start(forReminders);
   win = new BrowserWindow({

@@ -54,8 +54,8 @@ test('plain words', () => {
 
 // The running half, with a pretend bubble. `open` is what the bubble shows, and `busy` is an answer in the way.
 const setUp = t => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'reminders-')), s = { folder, open: null, busy: false, awake: true, rings: 0, file: path.join(folder, 'reminders.json') };
-  s.start = () => { s.open = null; reminders.start({ folder: () => folder, awake: () => s.awake, ask: () => {}, remark: async m => !s.busy && !!(s.open = m), holds: m => s.open === m, drop: m => { if (s.open === m) s.open = null; }, chime: () => { s.rings++; }, changed: () => {} }); reminders.halt(); };
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'reminders-')), s = { folder, open: null, busy: false, awake: true, rings: 0, smiles: 0, file: path.join(folder, 'reminders.json') };
+  s.start = () => { s.open = null; reminders.start({ folder: () => folder, awake: () => s.awake, ask: () => {}, remark: async m => !s.busy && !!(s.open = m), holds: m => s.open === m, drop: m => { if (s.open === m) s.open = null; }, chime: () => { s.rings++; }, pleased: () => { s.smiles++; }, changed: () => {} }); reminders.halt(); };
   s.press = label => { const { run } = s.open.actions.find(a => a.label === label); s.open = null; run(); };
   s.kept = () => JSON.parse(fs.readFileSync(s.file, 'utf8'));
   s.start();
@@ -74,8 +74,10 @@ test('shows a reminder, rings once, and forgets it when done', async t => {
   assert.match(s.open.text, /^now/);
   assert.deepEqual(s.open.actions.map(a => a.label), ['In 10 minutes', 'Done']);
   assert.equal(s.rings, 1);
+  assert.equal(s.smiles, 0);
   s.press('Done');
   await beat();
+  assert.equal(s.smiles, 1);
   assert.equal(s.open, null);
   assert.deepEqual(s.kept().map(r => r.text), ['later on']);
 });

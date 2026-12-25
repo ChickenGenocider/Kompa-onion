@@ -1,6 +1,6 @@
 # Kompa-onion: context for whoever works on this next
 
-A small see-through desktop companion for Windows and Mac. A 3D head floats on top of other windows, shows the hours in one eye and the minutes in the other, reacts when poked, and screams every hour or at a chosen interval. When asked, it looks at the screen and summarises or explains it, or defines a copied word. Characters: sugar skull, pig, alien, robot.
+A small see-through desktop companion for Windows and Mac. A 3D head floats on top of other windows, shows the hours in one eye and the minutes in the other, reacts when poked, and screams every hour or at a chosen interval. When asked, it looks at the screen and summarises or explains it, or defines a copied word. Characters: sugar skull, dog, alien, robot.
 
 The name in the menus and file names is still "Skull Clock". The repository is "Kompa-onion".
 
@@ -44,11 +44,17 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - `LEVEL` holds how good the picture is: full, fewer dots, or light. `judge()` moves between them when the setting is "auto". `plain()` says whether the numbers are plain. After changing what either depends on, call `restyle()`.
 - Each character has its own shader program: `who` is written into it, not sent to it.
 - `AV` holds one entry per character: shapes, eye position, jaw hinge, colours, poke zones, tongue, and its mesh jobs. `SOUND` holds its six sounds: `scream`, `eye`, `nose`, `teeth`, `knock`, and `remind`, which is for reminders: a little alarm made with `alarm()`, easy to notice but quieter than the scream.
-- `who` in the shaders picks the paint: 0 skull, 1 pig, 2 alien, 3 robot.
+- `who` in the shaders picks the paint: 0 skull, 1 dog, 2 alien, 3 robot.
 - The alien is built differently: `eyes` gives each eye its own place and size, `ink` writes the time in dark instead of light, and its skin is a `soft` part, whose chin the shader pulls down with the jaw. The shape of its mouth, `grin`, and the size and place of its eyes are written in both the script and the shader, so change both.
+- **Eyelids:** in `AV`, `hole` is the opening of an eye: its kind (0 round hole, 1 square with shutters, 2 ball with lids) and size. `lid` and `lidCol` are the lids' shape and colour. The skull has no lids, so its numbers flicker instead.
+- **The face:** `MOODS` holds the moods, and `held` is the face right now, on its way to one. `feel(mood, seconds)` sets a mood, `talk(letters)` moves the mouth for as long as a text takes to say, `hush()` stops it, and `think(true)` shows that it waits for the AI. `main.js` passes them on with `act()`. The page is told how long a text is, never the text.
+- Sleepy comes by itself from 23:00 to 6:00, cross from too many pokes.
+- **The dog's mouth:** its skin is one `soft` part, modelled with the mouth open. The shader closes it: `chew()` slides the lower lip up to the upper one, and `gape` says how far open it is, from 0 to 1. `LIP`, `GAP`, `MAW`, `DOME` and `CHIN` are written in both the script and `DOG` in the shader, so change both. `JUT` is measured from the muzzle, so check the closed mouth from the side after changing the muzzle. `barks()` opens the mouth in time with each sound.
+- The dog is smooth on purpose, with only a hint of painted hairs. Layers of see-through fur were tried and looked like fuzz at this size.
+- Parts called `mast`, `hair` and `feel` swing with the head.
 - `mini` is true when it floats. `boot()` sets that up through `claude.use('desktop')`, which `preload.js` provides in the packaged app.
 - Settings live in localStorage under `skull.`: `who`, `every`, `vol`, `h24`, `w` (width), `pos`, `smooth`, `digit`, `level`. The settings window reads them with `prefs()` and changes them through `change`.
-- `window.skull` is a handle for testing: `render(t)`, `halt()`, `avatar(name)`, `poke(zone,x,y)`, `shriek()`.
+- `window.skull` is a handle for testing: `render(t)`, `halt()`, `avatar(name)`, `poke(zone,x,y)`, `shriek()`, `late(true)` for night, and `pose({…})` for a still picture of a mood or a blink.
 
 ### Saved items and history
 - To add a line to the history from anywhere in the app: `require('./journal').add(view, { title, text, who })`. `view` is `ai` for anything an AI answered, or `touch` for anything between the person and the character. It never throws.
@@ -62,7 +68,7 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - There is one bubble for everything. A reminder may replace a joke, but waits for an answer from the AI to be closed.
 
 ### Adding a character
-1. Write its shape functions near the others and add an entry to `AV`.
+1. Write its shape functions near the others and add an entry to `AV`, with its eye openings and lids.
 2. Add its voice to `SOUND`, with all six sounds.
 3. Add its paint to `others()` in the shader with a new `who` number.
 4. Add its jokes to `LINES` in `jokes.js`, for every occasion. `npm test` checks that none is missing.
@@ -86,6 +92,8 @@ Read `docs/HISTORY.md` for how it got here and `docs/ROADMAP.md` for what is nex
 - **Never set a dark `color-scheme` on the floating page.** Inside Claude's window it painted a solid dark box behind the character. `:root.mini{color-scheme:normal}` prevents it.
 - **Measure slowness against how long a picture should take, and leave out pauses.** Counting the pause of building a character made the picture blurrier every time.
 - **Do not make the character breathe without a graphics card.** The processor then draws every picture, and it kept six cores busy all day.
+- **Anything that moves by itself must also stop.** `busy()` says whether it is moving. With talking for a whole joke, a computer without a graphics card used 1.2 processor cores, so there it talks for 4 seconds at most and blinks half as often.
+- **The time must stay readable in every mood.** Lids push the numbers aside and shrink them, and never rest on top of them.
 - **Do not place an opaque bar over the canvas.** In testing, Chrome dropped a strip of the picture.
 - **Do not take surface bumps from `dFdx`/`dFdy`.** They came out blocky. Calculate them from the shape instead.
 - **Keep different material numbers in separate meshes.** Blending between two numbers passes through the ones in between.
