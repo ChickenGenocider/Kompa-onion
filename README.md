@@ -31,7 +31,7 @@ The tray or menu bar icon also has "Start with this computer" and "Quit".
 "Settings…" in either menu has everything in one window: the character, its size, screams, AI, nosiness, reminders and history.
 
 ### Its moods
-It blinks, and its face follows what happens: curious when it makes a joke, thinking while it waits for the AI, pleased when you finish a reminder, cross when you poke it too often, and sleepy between 23:00 and 6:00. Its mouth moves while there is something to read.
+It blinks, and its face follows what happens: curious when it makes a joke and laughing after it, thinking while it waits for the AI and sad when the AI cannot answer, pleased when you finish a reminder, surprised when you poke it in the eye or wake it up, dizzy when you shake it, cross when you poke it too often, and sleepy between 23:00 and 6:00. Its mouth moves while there is something to read.
 
 ### On a slow computer
 The app watches how well it runs, and draws less if the computer struggles. You can also choose this under Settings > Character:

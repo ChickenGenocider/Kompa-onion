@@ -114,15 +114,39 @@ The owner shared a drawing of a puppy's head from all sides and asked for the do
 - Drawing it takes at most about a sixth longer than the dog in 1.8.0.
 - In version 1.8.1.
 
+## 16. Mouths that close, and four new emotions (26 December 2026)
+Only the dog could shut its mouth. The alien grinned even when it was cross, and the mouths of the skull and the robot never changed.
+- **The alien** closes its mouth to a clean, crooked smile, and has a different mouth for every mood. The first version had a tooth poking out, which the owner did not want.
+- **The robot's** chin shuts tight, and its row of lights is now its mouth: a smile, a frown, a wave or a ring.
+- **The skull** has no lips, so its teeth bend and its jaw drops or slides to the side.
+- **The dog** can frown, and its ears go down with it.
+- **New emotions:** surprised, sad, laughing and dizzy.
+- **Problem:** the alien's left eye blinked badly. **Cause:** it had two eyelids, one carved into the head and one that moved. **Fixed:** it has one, which rests a little lower.
+- **Problem:** eyelids left gaps at the corners when shut, and the alien's eyebrows sank into its head. **Fixed.**
+- Drawing it takes as long as in 1.8.1 with a graphics card, and at most a tenth longer without one.
+- In version 1.9.0.
+
+## 17. A simple corgi (26 December 2026)
+The owner asked for a complete redesign of the dog. A German shepherd with a mane and locks of fur came first and was turned down. Then the owner shared a drawing of a corgi from all sides and asked for that: simpler, with less that can go wrong.
+- **First corgi, turned down:** it was made by eye and looked like a knock-off of the drawing: the head too narrow, the ears too small, the eyes like goggles.
+- **Second corgi:** measured on the drawing with a grid. The head, snout and ears were fitted to the outlines from the front, the side, behind and in between, and the colours were taken from the drawing. Measured afterwards, the edges are on average 1 to 1.5% of the head's height away from the drawing in front and behind, 3 to 4% from the side, and 6% in the three-quarter view.
+- **Look:** a wide orange and cream head, big ears with pink insides, a cream tuft, thick eyebrows and big white eyes. Matt like clay, with a bright edge all round. No fur and no teeth. Its voice and its jokes stay the same.
+- **Its mouth** works like the alien's and shares its code: one skin, modelled with the mouth open, which the graphics card shuts, bends and wobbles.
+- **Flatter:** it is shown through a longer lens than the others, because the drawing has almost no perspective.
+- **Problem:** the eyelids stuck out of the head, and the dark rims smeared in a frown. **Fixed:** the lids are painted on the eyes, and the skin round the eyes stays still.
+- **Problem:** each number was written in several places, so the shape and the paint could differ. **Fixed:** they are all in one list, `CORGI`.
+- In the web versions it takes about 3 seconds to build the first time. The shepherd took 11. Without a graphics card it draws a little faster than the dog of 1.8.1. With one it takes about 3 thousandths of a second, as long as the skull.
+- Also in version 1.9.0.
+
 ## Where it stands
-- App version 1.8.1, which gives the dog a new look.
+- App version 1.9.0, which gives every character a mouth that follows its mood, and has a new dog.
 - A person has clicked through the Windows installer of 1.7.0, and it worked.
 - Light mode was checked on one fast PC made to act like a slow one. Nobody has tried it on a real slow PC.
 - The buttons are checked with a pretend AI service only. Not yet tried with a real one, or with the real Excel, Gmail and Google Sheets.
 - Saving and history are checked in the running app on Linux. Not yet tried by a person on Windows or a Mac.
 - The nosy character is checked on every Windows build. Not yet tried by a person on Windows or a Mac.
 - The screen help is checked on every Windows build against a pretend AI service. Claude has been confirmed on a real Windows PC. The other services, and the screen help on a Mac, have not.
-- The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. Of the parts added since, a person has tried two screens, the sound of a reminder and the new alien there.
+- The Windows app runs on a real PC: the character floats and "Summarise my screen" works with Claude. That was version 1.2.1. Of the parts added since, a person has tried two screens, the sound of a reminder, the new alien and the corgi there.
 - The Mac app has built without errors before, but has never been opened on a real Mac.
 - Checked with a pretend mouse on a real Windows PC with two screens: dragging, resizing and which way the character looks.
 - Checked in a simulated desktop only: sound starting.
