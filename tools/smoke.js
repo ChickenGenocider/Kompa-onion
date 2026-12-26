@@ -337,6 +337,7 @@ const moods = async () => {
   const blink = await js(c, 'skull.st.wink');
   await until('a blink', () => js(c, `skull.st.wink !== ${blink}`));
   await js(c, `skull.late(null); 0`);
+  require(path.join(root, 'journal')).clear('touch'); // the tap on its head is in the history, and the next check counts the lines there
   log('the face follows what happens');
 };
 
