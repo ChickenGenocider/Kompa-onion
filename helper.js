@@ -173,7 +173,9 @@ let page = null, chatter = null, fading = 0, form = null;
 const acting = m => {
   if (m.state === 'busy') return act('think', true);
   act('think', false);
-  if (m.state === 'form' || (m.state === 'remark' && !m.ask)) act('feel', 'curious');
+  if (m.state === 'remark' && !m.ask) return act('joke', m.text.length);
+  if (m.state === 'form') act('feel', 'curious');
+  if (m.state === 'error') act('feel', 'sad');
   if (m.text) act('talk', m.text.length);
 };
 const say = async m => {

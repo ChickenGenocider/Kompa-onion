@@ -322,6 +322,17 @@ const moods = async () => {
   await until('over it', async () => Math.abs(await held('slant')) < .05);
   await js(c, `skull.late(true); 0`);
   await until('sleepy', async () => await held('up') > .7);
+  const [x, y] = await js(c, `[document.getElementById('c').clientWidth / 2, document.getElementById('c').clientHeight * .3]`);
+  await js(c, `skull.poke('bone', ${x}, ${y}); 0`);
+  await until('surprised when woken up', async () => await held('gape') > .5 && await held('wide') < .6);
+  await js(c, `skull.late(false); skull.joke(20); 0`);
+  await until('laughing after its joke', async () => await held('ha') > .8);
+  await until('done laughing', async () => await held('ha') < .02);
+  await js(c, `skull.feel('sad', 1.5); 0`);
+  await until('sad', async () => await held('curl') < -.8);
+  await js(c, `{ const p = document.getElementById('c'), go = (type, x) => p.dispatchEvent(new PointerEvent(type, { screenX: x, screenY: 300, button: 0, pointerId: 1 })); p.setPointerCapture = () => {}; go('pointerdown', 300); for (let i = 0; i < 24; i++) go('pointermove', 300 + (i % 2 ? 60 : 0)); go('pointermove', 300); go('pointerup', 300); } 0`);
+  await until('dizzy after being shaken', async () => await held('reel') > .8);
+  await until('over that too', async () => await held('reel') < .02);
   await js(c, `skull.late(false); 0`);
   const blink = await js(c, 'skull.st.wink');
   await until('a blink', () => js(c, `skull.st.wink !== ${blink}`));

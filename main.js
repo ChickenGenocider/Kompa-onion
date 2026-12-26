@@ -65,7 +65,7 @@ ipcMain.handle('skull', (e, name, arg) => {
 
 // The nosy half decides what to say. These are the only things it can reach.
 const page = code => win ? win.webContents.executeJavaScript(code) : Promise.reject(new Error('closed'));
-const act = (what, arg = null) => { page(`window.skull.${what}(${JSON.stringify(arg)}); 0`).catch(() => {}); }; // talk, hush, think or feel
+const act = (what, arg = null) => { page(`window.skull.${what}(${JSON.stringify(arg)}); 0`).catch(() => {}); }; // talk, joke, hush, think or feel
 const forNosy = {
   folder: () => app.getPath('userData'),
   idle: () => powerMonitor.getSystemIdleTime(),
